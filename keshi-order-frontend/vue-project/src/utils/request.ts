@@ -1,0 +1,82 @@
+import axios from "axios";
+import { ElMessage } from "element-plus";
+import router from "@/router";
+
+// 创建 axios 实例
+const service = axios.create({
+  baseURL: '/api',
+  timeout: 10000,
+})
+
+// 请求拦截器
+service.interceptors.request.use(
+  (config) => {
+    // 统一携带token
+    const token = localStorage.getItem('token');
+    if (token && config.headers) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+)
+
+// 响应拦截器
+service.interceptors.response.use(
+  (response) => {
+    const res = response.data;
+    // 判断业务状态码
+    switch(res.code) {
+      case 200:
+        return res.data;
+      case 401:
+        // 未登录 / token过期
+        localStorage.removeItem('token')
+        ElMessage.error(res.msg || "登录已失效，请重新登录");
+        router.push('/login');
+        return Promise.reject(res);
+      case 403:
+        ElMessage.error(res.msg || "没有访问权限");
+        return Promise.reject(res);
+      case 400:
+      case 409:
+      case 500:
+        ElMessage.error(res.msg || "请求异常");
+        return Promise.reject(res)
+      default:
+        ElMessage.error(res.msg || "未知异常");
+        return Promise.reject(res)
+    }
+  },
+  (error) => {
+    // http 状态码，比如 404、503、网络错误
+    const status = error.response?.status
+    if (status === 401) {
+      localStorage.removeItem('token')
+      ElMessage.error("登录已失效，请重新登录");
+      router.push('/login');
+    } else if (status === 404) {
+      ElMessage.error("接口不存在");
+    } else if (status >= 500) {
+      ElMessage.error("服务器异常");
+    } else if (!error.response) {
+      ElMessage.error("网络连接失败，请检查网络");
+    }
+    console.error('请求失败：', error)
+    return Promise.reject(error)
+  }
+)
+
+// 封装 post
+export function post(url: string, data: Record<string, any>) {
+  return service.post(url, data)
+}
+
+// 封装 get
+export function get(url: string, params?: any) {
+  return service.get(url, { params })
+}
+
+export default {post, get};

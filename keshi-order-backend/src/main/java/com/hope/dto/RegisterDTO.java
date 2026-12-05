@@ -22,6 +22,5 @@ public class RegisterDTO {
     private String nickname;
     private String phone;
 
-    @NotBlank
     private String roleCode;
 }
