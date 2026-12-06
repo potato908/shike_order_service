@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.DishMapper">
+
+    <!-- 注意：Dish 实体的字段名是 is_sale（下划线），不是 isSale -->
+    <resultMap id="dishMap" type="Dish">
+        <id column="id" property="id"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="dish_name" property="dishName"/>
+        <result column="dish_img" property="dishImg"/>
+        <result column="price" property="price"/>
+        <result column="stock" property="stock"/>
+        <result column="dish_desc" property="dishDesc"/>
+        <result column="is_sale" property="is_sale"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="pageWhere">
+        WHERE d.shop_id = #{shopId}
+        AND d.is_deleted = 0
+        <if test="categoryId != null">AND d.category_id = #{categoryId}</if>
+        <if test="keyword != null and keyword != ''">
+            AND d.dish_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="isSale != null">AND d.is_sale = #{isSale}</if>
+    </sql>
+
+    <select id="selectPage" resultType="com.hope.vo.DishVO">
+        SELECT d.id,
+        d.category_id   AS categoryId,
+        c.category_name AS categoryName,
+        d.dish_name     AS dishName,
+        d.dish_img      AS dishImg,
+        d.price,
+        d.stock,
+        d.dish_desc     AS dishDesc,
+        d.is_sale       AS isSale,
+        d.create_time   AS createTime
+        FROM dish d
+        LEFT JOIN dish_category c ON c.id = d.category_id AND c.is_deleted = 0
+        <include refid="pageWhere"/>
+        ORDER BY d.create_time DESC, d.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countPage" resultType="int">
+        SELECT COUNT(*) FROM dish d
+        <include refid="pageWhere"/>
+    </select>
+    <select id="selectVOById" resultType="com.hope.vo.DishVO">
+        SELECT d.id,
+               d.category_id   AS categoryId,
+               c.category_name AS categoryName,
+               d.dish_name     AS dishName,
+               d.dish_img      AS dishImg,
+               d.price,
+               d.stock,
+               d.dish_desc     AS dishDesc,
+               d.is_sale       AS isSale,
+               d.create_time   AS createTime
+        FROM dish d
+                 LEFT JOIN dish_category c ON c.id = d.category_id AND c.is_deleted = 0
+        WHERE d.id = #{id} AND d.is_deleted = 0
+    </select>
+
+    <select id="selectById" resultMap="dishMap">
+        SELECT id, shop_id, category_id, dish_name, dish_img, price, stock,
+               dish_desc, is_sale, create_time, update_time, is_deleted
+        FROM dish
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <insert id="insertDish">
+        INSERT INTO dish (id, shop_id, category_id, dish_name, dish_img, price, stock,
+                          dish_desc, is_sale, create_time, update_time, is_deleted)
+        VALUES (#{id}, #{shopId}, #{categoryId}, #{dishName}, #{dishImg}, #{price}, #{stock},
+                #{dishDesc}, #{is_sale}, #{createTime}, #{updateTime}, 0)
+    </insert>
+
+    <update id="updateDish">
+        UPDATE dish
+        SET category_id = #{categoryId},
+            dish_name = #{dishName},
+            dish_img = #{dishImg},
+            price = #{price},
+            stock = #{stock},
+            dish_desc = #{dishDesc},
+            is_sale = #{is_sale},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND shop_id = #{shopId} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE dish SET is_sale = #{isSale}, update_time = NOW()
+        WHERE id = #{id} AND shop_id = #{shopId} AND is_deleted = 0
+    </update>
+
+    <update id="updateStock">
+        UPDATE dish SET stock = #{stock}, update_time = NOW()
+        WHERE id = #{id} AND shop_id = #{shopId} AND is_deleted = 0
+    </update>
+
+    <update id="softDelete">
+        UPDATE dish SET is_deleted = 1, update_time = NOW()
+        WHERE id = #{id} AND shop_id = #{shopId} AND is_deleted = 0
+    </update>
+</mapper>
