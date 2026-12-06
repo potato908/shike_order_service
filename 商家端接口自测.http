@@ -1,0 +1,151 @@
+### 商家端接口自测（IDEA HTTP Client / VS Code REST Client 通用）
+### 用法：改下面的 username/password 为自己的商家账号，点每个 ### 上方的绿色三角依次执行。
+### 登录成功后 token 会自动存进全局变量，后续请求无需手动粘贴。
+
+@host = http://localhost:8080
+
+### 0. 登录（商家账号）——先执行这一条
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "merchant01",
+  "password": "Merchant1"
+}
+
+> {%
+    client.global.set("token", response.body.data.token);
+    client.global.set("shopId", "先建店后从 1. 里拷贝");
+%}
+
+### 1. 查我的店铺（没开过返回 data=null）
+GET {{host}}/api/merchant/shop
+Authorization: Bearer {{token}}
+
+### 2. 开通店铺（只需一次，重复会提示已开通）
+POST {{host}}/api/merchant/shop
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "shopName": "秋枫小炒",
+  "shopAvatar": "https://example.com/shop.png",
+  "startDeliveryPrice": 15.00,
+  "deliveryFee": 3.00,
+  "shopIntro": "现炒现做，二十分钟送达"
+}
+
+### 3. 修改店铺信息
+PUT {{host}}/api/merchant/shop
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "shopName": "秋枫小炒（新店）",
+  "startDeliveryPrice": 20.00,
+  "deliveryFee": 3.00,
+  "shopIntro": "换了个招牌"
+}
+
+### 4. 开始营业 / 打烊（1 开始，0 暂停）
+PUT {{host}}/api/merchant/shop/business-status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "businessStatus": 1
+}
+
+### 5. 新增分类
+POST {{host}}/api/merchant/dish/category
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryName": "主食",
+  "sort": 1
+}
+
+### 6. 分类列表（含每个分类下的菜品数）
+GET {{host}}/api/merchant/dish/category/list
+Authorization: Bearer {{token}}
+
+### 7. 新增菜品（categoryId 换成 6. 返回的 id）
+POST {{host}}/api/merchant/dish
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "categoryId": "12112531891159040",
+  "dishName": "黄焖鸡米饭",
+  "dishImg": "https://example.com/dish.png",
+  "price": 22.50,
+  "stock": 100,
+  "dishDesc": "微辣，送米饭"
+}
+
+### 8. 菜品分页（可按关键字 / 分类 / 上下架过滤）
+GET {{host}}/api/merchant/dish/list?pageNum=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 9. 菜品详情
+GET {{host}}/api/merchant/dish/12119936362217472
+Authorization: Bearer {{token}}
+
+### 10. 上下架（1 上架，0 下架）
+PUT {{host}}/api/merchant/dish/12119936362217472/status?isSale=0
+Authorization: Bearer {{token}}
+
+### 11. 改库存
+PUT {{host}}/api/merchant/dish/12119936362217472/stock
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "stock": 66
+}
+
+### 12. 订单列表（订单状态：1 待接单 2 已接单 3 配送中 4 已完成 5 已取消）
+GET {{host}}/api/merchant/order/list?pageNum=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 13. 只看待接单
+GET {{host}}/api/merchant/order/list?pageNum=1&pageSize=10&orderStatus=1
+Authorization: Bearer {{token}}
+
+### 14. 订单详情（含菜品明细）
+GET {{host}}/api/merchant/order/30000000000000001
+Authorization: Bearer {{token}}
+
+### 15. 接单 / 拒单 / 配送 / 完成——按状态顺序执行
+PUT {{host}}/api/merchant/order/30000000000000001/accept
+Authorization: Bearer {{token}}
+
+### 16. 拒单（只能对待接单的订单，理由必填）
+PUT {{host}}/api/merchant/order/30000000000000002/reject
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "refuseReason": "食材售罄"
+}
+
+### 17. 开始配送（只能对已接单的订单）
+PUT {{host}}/api/merchant/order/30000000000000003/deliver
+Authorization: Bearer {{token}}
+
+### 18. 完成订单（只能对配送中的订单）
+PUT {{host}}/api/merchant/order/30000000000000003/finish
+Authorization: Bearer {{token}}
+
+### 19. 统计：今日概览
+GET {{host}}/api/merchant/stats/overview
+Authorization: Bearer {{token}}
+
+### 20. 统计：近 7 天趋势（无订单的日期会补 0）
+GET {{host}}/api/merchant/stats/trend
+Authorization: Bearer {{token}}
+
+### 21. 统计：热销菜品
+GET {{host}}/api/merchant/stats/top-dishes?limit=5
+Authorization: Bearer {{token}}
