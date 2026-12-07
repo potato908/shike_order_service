@@ -20,7 +20,6 @@
         o.pay_status      AS payStatus,
         o.order_status    AS orderStatus,
         o.refuse_reason   AS refuseReason,
-        o.remark          AS remark,
         o.create_time     AS createTime,
         o.pay_time        AS payTime,
         o.accept_time     AS acceptTime,
@@ -52,10 +51,10 @@
     <insert id="insertOrder">
         INSERT INTO `order` (id, order_no, user_id, shop_id, address_id,
                              total_amount, delivery_fee, pay_amount,
-                             pay_status, order_status, remark, create_time)
+                             pay_status, order_status, create_time)
         VALUES (#{id}, #{orderNo}, #{userId}, #{shopId}, #{addressId},
                 #{totalAmount}, #{deliveryFee}, #{payAmount},
-                #{payStatus}, #{orderStatus}, #{remark}, #{createTime})
+                #{payStatus}, #{orderStatus}, #{createTime})
     </insert>
 
     <update id="pay">

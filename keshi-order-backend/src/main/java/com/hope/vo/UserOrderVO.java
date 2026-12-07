@@ -27,7 +27,6 @@ public class UserOrderVO {
     private Integer orderStatus;
     private String orderStatusText;
     private String refuseReason;
-    private String remark;
 
     private Long addressId;
     private String receiverName;

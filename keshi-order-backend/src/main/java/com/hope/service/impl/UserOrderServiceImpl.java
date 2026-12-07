@@ -86,7 +86,6 @@ public class UserOrderServiceImpl implements UserOrderService {
         vo.setReceiverName(calc.address.getReceiverName());
         vo.setReceiverPhone(calc.address.getReceiverPhone());
         vo.setAddressDetail(calc.address.getAddressDetail());
-        vo.setRemark(dto.getRemark());
         vo.setItems(calc.items);
         vo.setTotalNum(calc.totalNum);
         return vo;
@@ -120,7 +119,6 @@ public class UserOrderServiceImpl implements UserOrderService {
         order.setPayAmount(payAmount);
         order.setPayStatus(0);
         order.setOrderStatus(STATUS_WAIT_ACCEPT);
-        order.setRemark(dto.getRemark());
         order.setCreateTime(LocalDateTime.now());
         userOrderMapper.insertOrder(order);
 

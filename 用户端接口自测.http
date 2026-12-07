@@ -96,7 +96,6 @@ Content-Type: application/json
 {
   "shopId": 2000000000000000001,
   "addressId": 1,
-  "remark": "少辣，不要葱",
   "items": [
     { "dishId": 4000000000000000001, "dishNum": 2 },
     { "dishId": 4000000000000000004, "dishNum": 1 }
@@ -111,7 +110,6 @@ Content-Type: application/json
 {
   "shopId": 2000000000000000001,
   "addressId": 1,
-  "remark": "少辣，不要葱",
   "items": [
     { "dishId": 4000000000000000001, "dishNum": 2 },
     { "dishId": 4000000000000000004, "dishNum": 1 }

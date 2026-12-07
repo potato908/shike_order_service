@@ -39,7 +39,6 @@ export interface OrderVO {
   orderStatus: number | null;
   orderStatusText: string | null;
   refuseReason?: string | null;
-  remark?: string | null;
   createTime: string | null;
   payTime: string | null;
   acceptTime: string | null;
@@ -53,7 +52,6 @@ export interface OrderVO {
 export interface OrderSubmitPayload {
   shopId: string;
   addressId: string;
-  remark?: string;
   items: { dishId: string; dishNum: number }[];
 }
 

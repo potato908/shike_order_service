@@ -20,9 +20,6 @@ public class OrderSubmitDTO {
     @NotNull(message = "请选择收货地址")
     private Long addressId;
 
-    /** 下单备注，选填 */
-    private String remark;
-
     @NotEmpty(message = "请选择要下单的菜品")
     @Valid
     private List<Item> items;

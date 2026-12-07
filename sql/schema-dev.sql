@@ -1,7 +1,6 @@
 -- ============================================================
 -- 食刻外卖点餐系统 - 数据库建表脚本（shike_db）
 -- 来源：组内统一建表脚本 sys.sql，本文件与其保持一致
--- 变更：仅新增 order.remark 一列（用户端下单备注功能需要）
 -- ============================================================
 
 -- 1. 创建数据库，名称 takeaway_db，utf8mb4 支持emoji
@@ -245,10 +244,3 @@ CREATE INDEX idx_order_detail_order_id ON order_detail(order_id);
 CREATE INDEX idx_cart_user ON shopping_cart(user_id);
 
 show databases ;
-
--- ============================================================
--- 以下为用户端（订单管理/个人中心）功能增量，组内脚本原本没有
--- ============================================================
-
--- 下单备注：order 表新增一列
-ALTER TABLE `order` ADD COLUMN remark VARCHAR(255) DEFAULT NULL COMMENT '下单备注' AFTER refuse_reason;

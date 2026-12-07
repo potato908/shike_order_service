@@ -18,7 +18,6 @@ public class Order {
     private Integer payStatus; // 支付状态：0待支付 1已支付
     private Integer orderStatus; // 订单状态：1待接单 2已接单 3配送中 4已完成 5已取消
     private String refuseReason; // 商家拒单原因
-    private String remark; // 下单备注
     private LocalDateTime createTime; // 下单时间
     private LocalDateTime payTime; // 支付时间
     private LocalDateTime acceptTime; // 商家接单时间

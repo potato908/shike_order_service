@@ -204,7 +204,6 @@ function goBack() {
               {{ order.receiverName }} {{ order.receiverPhone }}
             </el-descriptions-item>
             <el-descriptions-item label="收货地址">{{ order.addressDetail }}</el-descriptions-item>
-            <el-descriptions-item v-if="order.remark" label="订单备注">{{ order.remark }}</el-descriptions-item>
           </el-descriptions>
         </div>
 
