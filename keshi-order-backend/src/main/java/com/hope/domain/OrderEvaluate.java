@@ -1,7 +1,10 @@
 package com.hope.domain;
 
+import lombok.Data;
+
 import java.time.LocalDateTime;
 
+@Data
 public class OrderEvaluate {
     private Long id;
     private Long orderId;    // 一个订单只能评价一次

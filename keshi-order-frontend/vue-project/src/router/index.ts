@@ -6,6 +6,13 @@ import { useAuthStore } from "@/store/auth";
 import Dev from "@/views/dev.vue";
 import Login from "@/views/Login.vue";
 import Register from "@/views/Register.vue";
+// 用户端：订单管理
+import OrderList from "@/views/order/OrderList.vue";
+import OrderDetail from "@/views/order/OrderDetail.vue";
+// 用户端：个人中心
+import UserProfile from "@/views/user/UserProfile.vue";
+import AddressList from "@/views/user/AddressList.vue";
+import AddressEdit from "@/views/user/AddressEdit.vue";
 
 // 白名单路径
 const routes = [
@@ -24,6 +31,38 @@ const routes = [
   {
     path: '/register',
     component: Register
+  },
+  // ===== 用户端：订单管理 =====
+  {
+    path: '/order/list',
+    name: 'OrderList',
+    component: OrderList
+  },
+  {
+    path: '/order/:id',
+    name: 'OrderDetail',
+    component: OrderDetail
+  },
+  // ===== 用户端：个人中心 =====
+  {
+    path: '/user/profile',
+    name: 'UserProfile',
+    component: UserProfile
+  },
+  {
+    path: '/user/address',
+    name: 'AddressList',
+    component: AddressList
+  },
+  {
+    path: '/user/address/new',
+    name: 'AddressCreate',
+    component: AddressEdit
+  },
+  {
+    path: '/user/address/:id',
+    name: 'AddressEdit',
+    component: AddressEdit
   }
 ]
 

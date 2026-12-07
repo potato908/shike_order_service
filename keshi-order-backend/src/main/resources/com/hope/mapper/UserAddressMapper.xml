@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.UserAddressMapper">
+
+    <resultMap id="addressMap" type="com.hope.domain.UserAddress">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="receiver_name" property="receiverName"/>
+        <result column="receiver_phone" property="receiverPhone"/>
+        <result column="address_detail" property="addressDetail"/>
+        <result column="is_default" property="isDefault"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultType="com.hope.vo.UserAddressVO">
+        SELECT id,
+               receiver_name  AS receiverName,
+               receiver_phone AS receiverPhone,
+               address_detail AS addressDetail,
+               is_default     AS isDefault,
+               create_time    AS createTime
+        FROM user_address
+        WHERE user_id = #{userId} AND is_deleted = 0
+        ORDER BY is_default DESC, create_time DESC, id DESC
+    </select>
+
+    <select id="selectById" resultMap="addressMap">
+        SELECT id, user_id, receiver_name, receiver_phone, address_detail,
+               is_default, create_time, update_time, is_deleted
+        FROM user_address
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByUserId" resultType="int">
+        SELECT COUNT(*) FROM user_address WHERE user_id = #{userId} AND is_deleted = 0
+    </select>
+
+    <insert id="insert">
+        INSERT INTO user_address (id, user_id, receiver_name, receiver_phone, address_detail,
+                                  is_default, create_time, update_time, is_deleted)
+        VALUES (#{id}, #{userId}, #{receiverName}, #{receiverPhone}, #{addressDetail},
+                #{isDefault}, #{createTime}, #{updateTime}, 0)
+    </insert>
+
+    <update id="update">
+        UPDATE user_address
+        SET receiver_name  = #{receiverName},
+            receiver_phone = #{receiverPhone},
+            address_detail = #{addressDetail},
+            is_default     = #{isDefault},
+            update_time    = NOW()
+        WHERE id = #{id} AND user_id = #{userId} AND is_deleted = 0
+    </update>
+
+    <update id="softDelete">
+        UPDATE user_address
+        SET is_deleted = 1, is_default = 0, update_time = NOW()
+        WHERE id = #{id} AND user_id = #{userId} AND is_deleted = 0
+    </update>
+
+    <update id="clearDefault">
+        UPDATE user_address SET is_default = 0 WHERE user_id = #{userId} AND is_deleted = 0
+    </update>
+
+    <update id="setDefault">
+        UPDATE user_address SET is_default = 1, update_time = NOW()
+        WHERE id = #{id} AND user_id = #{userId} AND is_deleted = 0
+    </update>
+
+    <update id="setFirstAsDefault">
+        UPDATE user_address SET is_default = 1
+        WHERE user_id = #{userId} AND is_deleted = 0
+        ORDER BY create_time DESC, id DESC
+        LIMIT 1
+    </update>
+</mapper>
