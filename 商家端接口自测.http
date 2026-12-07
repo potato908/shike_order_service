@@ -9,8 +9,8 @@ POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
-  "username": "merchant01",
-  "password": "Merchant1"
+  "username": "shikeshop",
+  "password": "Shike123"
 }
 
 > {%
