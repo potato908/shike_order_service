@@ -26,7 +26,7 @@ public class SecurityConfig {
      * @return
      */
     @Bean
-    public PasswordEncoder passwordEncoder(){
+    public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/merchant/**").hasAnyRole("ADMIN","MERCHANT")
+                        .requestMatchers("/api/merchant/**").hasAnyRole("ADMIN", "MERCHANT")
                         .anyRequest().authenticated()
                 )
                 .logout(logout -> logout.disable())

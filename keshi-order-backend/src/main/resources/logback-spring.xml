@@ -64,7 +64,7 @@
     </appender>
 
     <!-- 开发环境：只控制台输出 -->
-    <springProfile name="dev1">
+    <springProfile name="devl">
         <root level="info">
             <appender-ref ref="CONSOLE"/>
         </root>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.ShoppingCartMapper">
+    <resultMap id="CartItemVOMap" type="com.hope.vo.CartItemVO">
+        <id column="cart_id" property="cartId" />
+        <result column="dish_id" property="dishId" />
+        <result column="dish_name" property="dishName" />
+        <result column="dish_img" property="dishImg" />
+        <result column="price" property="price" />
+        <result column="dish_num" property="dishNum" />
+    </resultMap>
+    <select id="selectCartByUserId" resultMap="CartItemVOMap">
+        SELECT
+            sc.id as cart_id,
+            sc.dish_id,
+            sc.dish_num,
+            d.dish_name,
+            d.dish_img,
+            d.price,
+            d.is_sale,
+            d.stock,
+            s.id shop_id,
+            s.shop_name,
+            s.shop_avatar,
+            s.business_status,
+            s.shop_status,
+            s.start_delivery_price,
+            s.delivery_fee
+        FROM shopping_cart sc
+                 LEFT JOIN dish d ON sc.dish_id = d.id
+                 LEFT JOIN shop s ON sc.shop_id = s.id
+        WHERE sc.user_id = #{userId}
+    </select>
+    <select id="selectByUserAndDish" resultType="com.hope.domain.ShoppingCart">
+        SELECT id,user_id,shop_id,dish_id,dish_num,create_time,update_time
+        FROM shopping_cart
+        WHERE user_id=#{userId} AND dish_id=#{dishId}
+    </select>
+
+    <!-- =========【仅此处被修改】移除useGeneratedKeys，SQL增加id字段，id由Java雪花工具传入 ========= -->
+    <insert id="insert">
+        INSERT INTO shopping_cart(id,user_id,shop_id,dish_id,dish_num,create_time,update_time)
+        VALUES(#{id},#{userId},#{shopId},#{dishId},#{dishNum},#{createTime},#{updateTime})
+    </insert>
+
+
+    <update id="updateNum">
+        UPDATE shopping_cart
+        SET dish_num=#{dishNum},update_time=NOW()
+        WHERE id=#{id} AND user_id=#{userId}
+    </update>
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM shopping_cart WHERE id=#{id} AND user_id=#{userId}
+    </delete>
+    <delete id="deleteBatch">
+        DELETE FROM shopping_cart
+        WHERE id IN
+        <foreach collection="idList" open="(" separator="," close=")" item="item">
+            #{item}
+        </foreach>
+        AND user_id=#{userId}
+    </delete>
+    <delete id="deleteByShopId">
+        DELETE FROM shopping_cart WHERE shop_id=#{shopId} AND user_id=#{userId}
+    </delete>
+    <delete id="deleteAllByUserId">
+        DELETE FROM shopping_cart WHERE user_id=#{userId}
+    </delete>
+    <select id="selectTotalCount" resultType="java.lang.Integer">
+        SELECT IFNULL(SUM(dish_num),0) FROM shopping_cart WHERE user_id=#{userId}
+    </select>
+</mapper>
