@@ -45,6 +45,10 @@ const routes = [
   },
   // ===== 用户端：个人中心 =====
   {
+    path: '/user',
+    redirect: '/user/profile'
+  },
+  {
     path: '/user/profile',
     name: 'UserProfile',
     component: UserProfile
