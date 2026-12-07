@@ -170,6 +170,10 @@ function handleLogout() {
 .app-user-name {
   font-size: 14px;
   color: #303133;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-main {
