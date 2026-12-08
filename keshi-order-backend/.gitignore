@@ -53,10 +53,8 @@ application-local.yml
 application-local.yaml
 application-local.properties
 application-dev1.yml
-application-devl.yml
+logback-spring.xml
 
-MybatisConfig.java
-SecurityConfig.java
 pom.xml
 
 # =============================================================================
