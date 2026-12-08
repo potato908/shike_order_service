@@ -40,7 +40,7 @@ const rules: FormRules = {
     {
       validator: (rule, value, callback) => {
         // 正则：同时包含大写、小写、数字，长度 6~12
-        const reg = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,12}$/
+        const reg = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{6,12}$/
         if (!reg.test(value)) {
           callback(new Error('密码必须包含大小写字母和数字，长度6-12位'));
         } else {

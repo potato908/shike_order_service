@@ -2,16 +2,56 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.hope.mapper.ShopMapper">
-    
+
     <resultMap id="shopMap" type="Shop">
+        <id column="id" property="id"/>
+        <result column="merchant_user_id" property="merchantUserId"/>
         <result column="shop_name" property="shopName"/>
+        <result column="shop_avatar" property="shopAvatar"/>
+        <result column="start_delivery_price" property="startDeliveryPrice"/>
+        <result column="delivery_fee" property="deliveryFee"/>
+        <result column="shop_intro" property="shopIntro"/>
+        <result column="business_status" property="businessStatus"/>
+        <result column="shop_status" property="shopStatus"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="is_deleted"/>
     </resultMap>
 
+    <select id="selectByMerchantUserId" resultMap="shopMap">
+        SELECT id, merchant_user_id, shop_name, shop_avatar, start_delivery_price,
+               delivery_fee, shop_intro, business_status, shop_status,
+               create_time, update_time, is_deleted
+        FROM shop
+        WHERE merchant_user_id = #{merchantUserId} AND is_deleted = 0
+            LIMIT 1
+    </select>
 
     <insert id="insertShop">
+        INSERT INTO shop (id, merchant_user_id, shop_name, shop_avatar,
+                          start_delivery_price, delivery_fee, shop_intro,
+                          business_status, shop_status, create_time, update_time, is_deleted)
+        VALUES (#{id}, #{merchantUserId}, #{shopName}, #{shopAvatar},
+                #{startDeliveryPrice}, #{deliveryFee}, #{shopIntro},
+                0, 1, #{createTime}, #{updateTime}, 0)
     </insert>
 
+    <update id="updateShop">
+        UPDATE shop
+        <set>
+            <if test="shopName != null">shop_name = #{shopName},</if>
+            <if test="shopAvatar != null">shop_avatar = #{shopAvatar},</if>
+            <if test="startDeliveryPrice != null">start_delivery_price = #{startDeliveryPrice},</if>
+            <if test="deliveryFee != null">delivery_fee = #{deliveryFee},</if>
+            <if test="shopIntro != null">shop_intro = #{shopIntro},</if>
+            update_time = #{updateTime}
+        </set>
+        WHERE id = #{id} AND merchant_user_id = #{merchantUserId} AND is_deleted = 0
     </update>
 
+    <update id="updateBusinessStatus">
+        UPDATE shop
+        SET business_status = #{businessStatus}
+        WHERE id = #{id} AND is_deleted = 0
     </update>
 </mapper>
