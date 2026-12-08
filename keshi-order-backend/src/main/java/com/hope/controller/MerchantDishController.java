@@ -7,12 +7,14 @@ import com.hope.dto.DishStockDTO;
 import com.hope.service.MerchantDishService;
 import com.hope.vo.DishVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/merchant/dish")
+@PreAuthorize("hasRole('MERCHANT')")
 public class MerchantDishController {
 
     private final MerchantDishService dishService;

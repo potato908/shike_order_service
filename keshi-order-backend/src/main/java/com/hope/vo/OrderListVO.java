@@ -20,4 +20,7 @@ public class OrderListVO {
     /** 1待接单 2已接单 3配送中 4已完成 5已取消 */
     private Integer orderStatus;
     private LocalDateTime createTime;
+
+    // 管理员新增：店铺名称
+    private String shopName;
 }
