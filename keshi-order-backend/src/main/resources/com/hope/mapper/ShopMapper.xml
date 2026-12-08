@@ -15,6 +15,10 @@
     </resultMap>
 
 
+
+
+
+
     <insert id="insertShop">
         INSERT INTO
             shop (id, merchant_user_id, shop_name, shop_avatar, start_delivery_price, delivery_fee, shop_intro, business_status, shop_status, is_deleted)
