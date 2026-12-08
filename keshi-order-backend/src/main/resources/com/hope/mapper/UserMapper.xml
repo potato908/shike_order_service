@@ -2,20 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.hope.mapper.UserMapper">
-    <resultMap id="userMap" type="User" autoMapping="true">
+    <resultMap id="userMap" type="User">
         <result column="last_login_time" property="lastLoginTime"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
         <result column="is_deleted" property="isDeleted"/>
-    </resultMap>
-    
-    <resultMap id="merchantVOMap" type="com.hope.vo.MerchantVO" autoMapping="true">
-        <result column="shop_id" property="shopId"/>
-    </resultMap>
-
-    <resultMap id="UserAdminVOMap" type="com.hope.vo.UserAdminVO">
-        <result column="addressCount" property="addressCount"/>
-        <result column="orderCount" property="orderCount"/>
     </resultMap>
 
     <insert id="insertUser">
@@ -31,14 +22,6 @@
 
     <update id="updatePwd">
         UPDATE sys_user SET password = #{passwordHash} WHERE id = #{userId} AND status = 1 AND is_deleted = 0
-    </update>
-
-    <update id="updateUserStatus">
-        UPDATE sys_user SET status = #{status} WHERE id = #{userId} AND is_deleted = 0
-    </update>
-
-    <update id="updateUserStatusByAdmin">
-        UPDATE sys_user SET status = #{status} WHERE id = #{userId} AND is_deleted = 0;
     </update>
 
     <select id="countByUsername" resultType="java.lang.Integer">
@@ -57,182 +40,5 @@
             id, username, password, nickname, avatar, phone, status, last_login_time, create_time, update_time, is_deleted
         FROM sys_user
         WHERE id = #{userId} AND status = 1 AND is_deleted = 0;
-    </select>
-
-    <select id="selectMerchantPage" resultMap="merchantVOMap">
-        SELECT
-            u.id,
-            u.username,
-            u.nickname,
-            u.phone,
-            u.avatar,
-            u.status,
-            s.id AS shop_id,
-            s.shop_name,
-            s.shop_avatar,
-            s.start_delivery_price,
-            s.delivery_fee,
-            s.business_status,
-            s.shop_status,
-            u.last_login_time,
-            u.create_time
-        FROM sys_user u
-        INNER JOIN sys_user_role ur ON u.id = ur.user_id
-        INNER JOIN sys_role r ON ur.role_id = r.id
-        LEFT JOIN shop s ON u.id = s.merchant_user_id
-        WHERE
-            r.role_code = 'MERCHANT'
-        AND u.is_deleted = 0
-        AND (s.is_deleted = 0 OR s.is_deleted IS NULL)
-        <if test="username != null and username != ''">
-            AND u.username LIKE CONCAT('%', #{username}, '%')
-        </if>
-        <if test="nickname != null and nickname != ''">
-            AND u.nickname LIKE CONCAT('%', #{nickname}, '%')
-        </if>
-        <if test="phone != null and phone != ''">
-            AND u.phone LIKE CONCAT('%', #{phone}, '%')
-        </if>
-        <if test="status != null">
-            AND u.status = #{status}
-        </if>
-        <if test="shopStatus != null">
-            AND s.shop_status = #{shopStatus}
-        </if>
-        <if test="businessStatus != null">
-            AND s.business_status = #{businessStatus}
-        </if>
-        ORDER BY u.id DESC
-        LIMIT #{offset}, #{pageSize}
-    </select>
-
-
-    <select id="countMerchantPage" resultType="java.lang.Integer">
-        SELECT COUNT(DISTINCT u.id)
-        FROM sys_user u
-        INNER JOIN sys_user_role ur ON u.id = ur.user_id
-        INNER JOIN sys_role r ON ur.role_id = r.id
-        LEFT JOIN shop s ON u.id = s.merchant_user_id
-        WHERE
-        r.role_code = 'MERCHANT'
-        AND u.is_deleted = 0
-        AND (s.is_deleted = 0 OR s.is_deleted IS NULL)
-        <if test="username != null and username != ''">
-            AND u.username LIKE CONCAT('%', #{username}, '%')
-        </if>
-        <if test="nickname != null and nickname != ''">
-            AND u.nickname LIKE CONCAT('%', #{nickname}, '%')
-        </if>
-        <if test="phone != null and phone != ''">
-            AND u.phone LIKE CONCAT('%', #{phone}, '%')
-        </if>
-        <if test="status != null">
-            AND u.status = #{status}
-        </if>
-        <if test="shopStatus != null">
-            AND s.shop_status = #{shopStatus}
-        </if>
-        <if test="businessStatus != null">
-            AND s.business_status = #{businessStatus}
-        </if>
-    </select>
-
-    <select id="getMerchantDetailById" resultMap="merchantVOMap">
-        SELECT
-            u.id,
-            u.username,
-            u.nickname,
-            u.phone,
-            u.avatar,
-            u.status,
-            s.id AS shop_id,
-            s.shop_name,
-            s.shop_avatar,
-            s.start_delivery_price,
-            s.delivery_fee,
-            s.business_status,
-            s.shop_status,
-            u.last_login_time,
-            u.create_time
-        FROM sys_user u
-        INNER JOIN sys_user_role ur ON u.id = ur.user_id
-        INNER JOIN sys_role r ON ur.role_id = r.id
-        LEFT JOIN shop s ON u.id = s.merchant_user_id
-        WHERE
-            r.role_code = 'MERCHANT'
-          AND u.is_deleted = 0
-          AND (s.is_deleted = 0 OR s.is_deleted IS NULL)
-          AND u.id = #{userId}
-    </select>
-
-    <select id="selectAdminUserPage" resultType="com.hope.vo.UserAdminVO">
-        SELECT
-        u.id,
-        u.username,
-        u.nickname,
-        u.phone,
-        u.avatar,
-        u.status,
-        u.create_time AS createTime,
-        u.last_login_time AS lastLoginTime
-        FROM sys_user AS u
-        INNER JOIN sys_user_role AS ur ON ur.user_id = u.id
-        INNER JOIN sys_role AS r ON ur.role_id = r.id
-        WHERE u.is_deleted = 0
-        AND r.role_code = 'USER'
-        <if test="dto.username != null and dto.username != ''">
-            AND u.username LIKE CONCAT('%', #{dto.username}, '%')
-        </if>
-        <if test="dto.nickname != null and dto.nickname != ''">
-            AND u.nickname LIKE CONCAT('%', #{dto.nickname}, '%')
-        </if>
-        <if test="dto.phone != null and dto.phone != ''">
-            AND u.phone LIKE CONCAT('%', #{dto.phone}, '%')
-        </if>
-        <if test="dto.status != null">
-            AND u.status = #{dto.status}
-        </if>
-        GROUP BY u.id
-        LIMIT #{offset}, #{dto.pageSize}
-    </select>
-
-
-    <select id="countAdminUserPage" resultType="java.lang.Integer">
-        SELECT
-            COUNT(u.id)
-        FROM sys_user AS u
-        INNER JOIN sys_user_role AS ur ON ur.user_id = u.id
-        LEFT JOIN sys_role AS r ON ur.role_id = r.id
-        WHERE r.role_code = 'USER' AND u.is_deleted = 0
-        <if test="username != null and username !=''">
-            AND u.username LIKE CONCAT('%', #{username}, '%')
-        </if>
-        <if test="nickname != null and nickname != ''">
-            AND u.nickname LIKE CONCAT('%', #{nickname}, '%')
-        </if>
-        <if test="phone != null and phone != ''">
-            AND u.phone LIKE CONCAT('%', #{phone}, '%')
-        </if>
-    </select>
-
-    <select id="selectAdminUserDetailById" resultMap="UserAdminVOMap">
-        SELECT
-            u.id,
-            u.username,
-            u.nickname,
-            u.phone,
-            u.avatar,
-            u.status,
-            u.create_time,
-            u.last_login_time,
-            COUNT(DISTINCT ua.id) AS addressCount,
-            COUNT(DISTINCT o.id) AS orderCount
-        FROM sys_user AS u
-        INNER JOIN sys_user_role AS ur ON ur.user_id = u.id
-        INNER JOIN sys_role AS r ON ur.role_id = r.id
-        LEFT JOIN user_address AS ua ON ua.user_id = u.id AND ua.is_deleted = 0
-        LEFT JOIN `order` AS o ON o.user_id = u.id
-        WHERE r.role_code = 'USER' AND u.is_deleted = 0 AND u.id = #{userId}
-        GROUP BY u.id
     </select>
 </mapper>

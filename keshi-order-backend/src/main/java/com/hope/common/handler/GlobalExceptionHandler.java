@@ -23,12 +23,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({MethodArgumentNotValidException.class})
     public Result<?> handleValidException(MethodArgumentNotValidException mnve) {
-        var fieldError = mnve.getBindingResult().getFieldError();
         String message = Objects.requireNonNull(mnve.getBindingResult().getFieldError()).getDefaultMessage();
-        log.info("参数校验失败，实体：{}，字段：{}，提示：{}",
-                fieldError.getObjectName(),
-                fieldError.getField(),
-                message);
+        log.info("参数校验失败：{}", message);
         return Result.fail(400, message);
     }
 
