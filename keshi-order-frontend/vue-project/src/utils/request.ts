@@ -27,6 +27,8 @@ service.interceptors.request.use(
 service.interceptors.response.use(
   (response) => {
     const res = response.data;
+    // 后端统一响应体字段是 message，这里兼容 msg
+    const msg = res?.message ?? res?.msg;
     // 判断业务状态码
     switch(res.code) {
       case 200:
@@ -34,19 +36,19 @@ service.interceptors.response.use(
       case 401:
         // 未登录 / token过期
         localStorage.removeItem('token')
-        ElMessage.error(res.msg || "登录已失效，请重新登录");
+        ElMessage.error(msg || "登录已失效，请重新登录");
         router.push('/login');
         return Promise.reject(res);
       case 403:
-        ElMessage.error(res.msg || "没有访问权限");
+        ElMessage.error(msg || "没有访问权限");
         return Promise.reject(res);
       case 400:
       case 409:
       case 500:
-        ElMessage.error(res.msg || "请求异常");
+        ElMessage.error(msg || "请求异常");
         return Promise.reject(res)
       default:
-        ElMessage.error(res.msg || "未知异常");
+        ElMessage.error(msg || "未知异常");
         return Promise.reject(res)
     }
   },
@@ -79,4 +81,14 @@ export function get(url: string, params?: any) {
   return service.get(url, { params })
 }
 
-export default {post, get};
+// 封装 put
+export function put(url: string, data: Record<string, any>) {
+  return service.put(url, data)
+}
+
+// 封装 delete
+export function del(url: string, params?: any) {
+  return service.delete(url, { params })
+}
+
+export default { post, get, put, del };

@@ -97,8 +97,7 @@ const handleLogin = async () => {
       ElMessage.success('登录成功');
 
       // 按角色跳转
-      // router.push(redirectByRole(res.roleCodeList))
-      router.push('/dev');
+      router.push(redirectByRole(res.roleCodeList))
     } catch (err: any) {
       // 拦截器已统一提示，这里可补充页面级处理
       ElMessage.error(err?.msg || '登录失败，请检查账号密码');

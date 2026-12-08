@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.UserDishMapper">
+
+    <!-- Dish 实体字段名是 is_sale / is_deleted（下划线），必须显式映射 -->
+    <resultMap id="dishMap" type="com.hope.domain.Dish">
+        <id column="id" property="id"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="dish_name" property="dishName"/>
+        <result column="dish_img" property="dishImg"/>
+        <result column="price" property="price"/>
+        <result column="stock" property="stock"/>
+        <result column="dish_desc" property="dishDesc"/>
+        <result column="is_sale" property="is_sale"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <select id="selectByIds" resultMap="dishMap">
+        SELECT id, shop_id, category_id, dish_name, dish_img, price, stock,
+               dish_desc, is_sale, create_time, update_time, is_deleted
+        FROM dish
+        WHERE id IN
+        <foreach collection="ids" open="(" separator="," close=")" item="id">
+            #{id}
+        </foreach>
+        AND is_deleted = 0
+    </select>
+
+    <!-- 带条件扣减，库存不足时影响行数为 0，避免超卖 -->
+    <update id="deductStock">
+        UPDATE dish SET stock = stock - #{num}
+        WHERE id = #{dishId} AND is_deleted = 0 AND stock &gt;= #{num}
+    </update>
+
+    <update id="restoreStock">
+        UPDATE dish SET stock = stock + #{num} WHERE id = #{dishId} AND is_deleted = 0
+    </update>
+</mapper>
