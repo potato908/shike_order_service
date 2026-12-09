@@ -3,9 +3,11 @@ package com.hope.service.impl;
 import com.hope.common.exception.BusinessException;
 import com.hope.common.result.ResultCode;
 import com.hope.common.util.SnowflakeUtil;
+import com.hope.domain.Dish;
 import com.hope.domain.ShoppingCart;
 import com.hope.dto.CartAddDTO;
 import com.hope.dto.CartUpdateDTO;
+import com.hope.mapper.DishMapper;
 import com.hope.mapper.ShoppingCartMapper;
 import com.hope.service.ShoppingCartService;
 import com.hope.vo.CartItemVO;
@@ -28,6 +30,9 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
     @Resource
     private SnowflakeUtil snowflakeUtil;
 
+    @Resource
+    private DishMapper dishMapper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void add(Long userId, CartAddDTO dto) {
@@ -36,6 +41,13 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
         if(addNum <= 0 || addNum>99){
             throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "数量必须1~99之间");
         }
+
+        // 新增：查询菜品，拿到 shopId
+        Dish dish = dishMapper.selectById(dishId);
+        if (dish == null) {
+            throw new BusinessException(ResultCode.FAIL.getCode(), "菜品不存在");
+        }
+        Long shopId = dish.getShopId();
 
         ShoppingCart existCart = shoppingCartMapper.selectByUserAndDish(userId, dishId);
         if(existCart != null){
@@ -53,7 +65,8 @@ public class ShoppingCartServiceImpl implements ShoppingCartService {
             cart.setId(snowflakeUtil.nextId());
             cart.setUserId(userId);
             //todo 调试临时写死shopId=1L，后续替换为调用DishMapper查询菜品获取shopId
-            cart.setShopId(1L);
+//            cart.setShopId(1L);
+            cart.setShopId(shopId);
             cart.setDishId(dishId);
             cart.setDishNum(addNum);
             // 补上时间

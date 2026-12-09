@@ -14,4 +14,8 @@ public class OrderDetailVO extends OrderListVO {
     private LocalDateTime acceptTime;
     private LocalDateTime finishTime;
     private List<OrderItemVO> items;
+
+    // 管理员详情新增
+    private Long userId;
+    private Long shopId;
 }
