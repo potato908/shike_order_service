@@ -16,6 +16,7 @@ public interface UserMapper {
 
     /**
      * 通过用户名查找用户是否存在
+     *
      * @param username
      * @return count
      */
@@ -24,6 +25,7 @@ public interface UserMapper {
 
     /**
      * 新增用户
+     *
      * @param user
      * @return 影响行数
      */
@@ -31,6 +33,7 @@ public interface UserMapper {
 
     /**
      * 通过用户名获取用户信息
+     *
      * @param username
      * @return User
      */
@@ -39,14 +42,16 @@ public interface UserMapper {
 
     /**
      * 更新最后一次成功登录的时间
+     *
      * @param userId
      * @param lastLoginTime
      * @return 影响行数
      */
-    int updateLastLoginTime(Long userId , LocalDateTime lastLoginTime);
+    int updateLastLoginTime(Long userId, LocalDateTime lastLoginTime);
 
     /**
      * 根据用户id获取用户
+     *
      * @param userId
      * @return User
      */
@@ -54,12 +59,23 @@ public interface UserMapper {
 
     /**
      * 更新当前用户密码
+     *
      * @param passwordHash
      */
     void updatePwd(Long userId, String passwordHash);
 
     /**
+     * 根据用户id更新状态
+     *
+     * @param userId
+     * @param status
+     */
+    void updateUserStatusById(Long userId, Integer status);
+
+
+    /**
      * 根据指定信息获取商家列表
+     *
      * @param pageMerchantDTO
      * @return ArrayList<Merchant>
      */
@@ -67,6 +83,7 @@ public interface UserMapper {
 
     /**
      * 统计满足条件的商家数
+     *
      * @param pageMerchantDTO
      * @return count
      */
@@ -74,20 +91,15 @@ public interface UserMapper {
 
     /**
      * 根据用户id获取商家的信息
+     *
      * @param userId
      * @return
      */
     MerchantVO getMerchantDetailById(Long userId);
 
     /**
-     * 根据id修改用户状态
-     * @param userId
-     * @param status
-     */
-    void updateUserStatus(Long userId, Integer status);
-
-    /**
      * 获取用户列表
+     *
      * @param userPageDTO
      * @param offset
      * @return List<UserAdminVO>
@@ -99,6 +111,7 @@ public interface UserMapper {
 
     /**
      * 统计符合要求的普通用户数量
+     *
      * @param userPageDTO
      * @return
      */
@@ -106,15 +119,9 @@ public interface UserMapper {
 
     /**
      * 获取普通用户的详细信息
+     *
      * @param userId
      * @return UserAdminVO
      */
     UserAdminVO selectAdminUserDetailById(Long userId);
-
-    /**
-     * 根据用户id更新状态
-     * @param userId
-     * @param status
-     */
-    void updateUserStatusByAdmin(Long userId, Integer status);
 }

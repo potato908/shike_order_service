@@ -158,8 +158,7 @@ public class MerchantServiceImpl implements MerchantService {
         PageResult<MerchantVO> pageResult = new PageResult<>();
         pageResult.setRecords(merchantList);
         pageResult.setTotal(total);;
-        pageResult.setPageNum(pageNum);
-        pageResult.setPageSize(pageSize);
+
 
         return pageResult;
     }
@@ -195,7 +194,7 @@ public class MerchantServiceImpl implements MerchantService {
         }
 
         // 更新账号状态
-        userMapper.updateUserStatus(userId , status);
+        userMapper.updateUserStatusById(userId , status);
 
         // 禁用账号：同步关闭店铺
         if (status == 0) {

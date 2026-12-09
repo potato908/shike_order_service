@@ -1,22 +1,24 @@
 package com.hope.mapper;
 
 import com.hope.domain.Shop;
-import com.hope.domain.User;
 import com.hope.dto.ShopPageDTO;
 import com.hope.vo.ShopAdminVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
 @Mapper
 public interface ShopMapper {
-
     /**
      * 通过店铺名查找店铺是否存在
      * @param shopName
      * @return count
      */
     int countByShopName(String shopName);
+
+    /** 按商家账号查店铺（一个商家一个店） */
+    Shop selectByMerchantUserId(@Param("merchantUserId") Long merchantUserId);
 
 
     /**
@@ -79,4 +81,8 @@ public interface ShopMapper {
      * @return
      */
     int updateShop(Shop shop);
+
+
+    int updateBusinessStatus(@Param("id") Long id,
+                             @Param("businessStatus") Integer businessStatus);
 }
