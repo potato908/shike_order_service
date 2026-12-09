@@ -33,7 +33,7 @@ public class MerchantDishServiceImpl implements MerchantDishService {
     private final SnowflakeUtil snowflakeUtil;
 
     private Long currentShopId() {
-        Shop shop = shopMapper.selectByMerchantUserId(SecurityUtil.getUserId());
+        Shop shop = shopMapper.selectShopById(SecurityUtil.getUserId());
         if (shop == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "请先开通店铺");
         }
@@ -68,7 +68,7 @@ public class MerchantDishServiceImpl implements MerchantDishService {
                 ? List.of()
                 : dishMapper.selectPage(shopId, categoryId, keyword, isSale, (num - 1) * size, size);
 
-        return new PageResult<>(total, num, size, list);
+        return new PageResult<>(list, total, num, size);
     }
 
     @Override

@@ -25,7 +25,7 @@ public class MerchantOrderServiceImpl implements MerchantOrderService {
     private final ShopMapper shopMapper;
 
     private Long currentShopId() {
-        Shop shop = shopMapper.selectByMerchantUserId(SecurityUtil.getUserId());
+        Shop shop = shopMapper.selectShopById(SecurityUtil.getUserId());
         if (shop == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "请先开通店铺");
         }
@@ -44,7 +44,7 @@ public class MerchantOrderServiceImpl implements MerchantOrderService {
                 ? List.of()
                 : merchantOrderMapper.selectPage(shopId, orderStatus, orderNo, (num - 1) * size, size);
 
-        return new PageResult<>(total, num, size, list);
+        return new PageResult<>(list, total, num, size);
     }
 
     @Override

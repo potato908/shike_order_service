@@ -1,5 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "@/store/auth";
+import type { RouteRecordRaw } from "vue-router";
+
+type Role = "USER" | "MERCHANT" | "ADMIN";
 
 // 页面组件导入
 // dev...
@@ -13,9 +16,14 @@ import OrderDetail from "@/views/order/OrderDetail.vue";
 import UserProfile from "@/views/user/UserProfile.vue";
 import AddressList from "@/views/user/AddressList.vue";
 import AddressEdit from "@/views/user/AddressEdit.vue";
+// 管理员端
+import AdminLayout from "@/views/admin/AdminLayout.vue";
+import AdminUser from '@/views/admin/user/index.vue';
+import AdminMerchant from '@/views/admin/merchant/index.vue';
+import AdminShop from '@/views/admin/shop/index.vue';
 
 // 白名单路径
-const routes = [
+const routes: RouteRecordRaw[] = [
   {
     path: '/',
     redirect: '/login'
@@ -67,6 +75,33 @@ const routes = [
     path: '/user/address/:id',
     name: 'AddressEdit',
     component: AddressEdit
+  },
+  // 管理员端
+  {
+    path: '/admin',
+    component: AdminLayout,
+    redirect: '/admin/user',
+    meta: { role: ['ADMIN'] },
+    children: [
+      {
+        path: 'user',
+        name: 'AdminUser',
+        component: AdminUser,
+        meta: { role: ['ADMIN'] }
+      },
+      {
+        path: 'merchant',
+        name: 'AdminMerchant',
+        component: AdminMerchant,
+        meta: { role: ['ADMIN'] }
+      },
+      {
+        path: 'shop',
+        name: 'AdminShop',
+        component: AdminShop,
+        meta: { role: ['ADMIN'] }
+      }
+    ]
   }
 ]
 
@@ -76,30 +111,63 @@ const router = createRouter({
   routes: routes
 })
 
-router.beforeEach((to, from, next) => {
-  // 放到守卫内部再导入使用 store
-  const authStore = useAuthStore();
-
-  // 白名单：不需要登录就能访问
+router.beforeEach(async (to, from, next) => {
+  console.log('【路由守卫】to.path = ', to.path)
   const whiteList = ["/login", "/register"];
-
-  // 拿到 token（你的 store 里面应该会存 token）
-  const token = authStore.token || localStorage.getItem("token");
-
-  if (whiteList.includes(to.path)) {
-    // 在白名单，直接放行
-    next();
-  } else {
-    // 不在白名单，判断有没有登录
-    if (token) {
-      // 有 token，放行（后面你还可以在这里加角色权限判断）
-      next();
-    } else {
-      // 没有 token → 跳登录
-      next("/login");
-    }
+  if (to.path === '/') {
+    console.log('命中根路径，跳 login')
+    next('/login')
+    return
   }
+  if (whiteList.includes(to.path)) {
+    console.log('白名单放行', to.path)
+    next();
+    return;
+  }
+
+  let token: string | null = null;
+  try {
+    const authStore = useAuthStore();
+    token = authStore.token;
+    if (!token) {
+      token = localStorage.getItem("token");
+    }
+
+    if (!token) {
+      console.log('无token，跳登录')
+      next("/login");
+      return;
+    }
+
+    if (!authStore.userInfo.id) {
+      console.log('开始拉取用户信息')
+      await authStore.fetchUserInfo();
+      console.log('拉取用户信息完成')
+    }
+
+    const needRoles = to.meta.role as Role[] | undefined;
+    if (needRoles) {
+      const userRoleList = authStore.userInfo.roleCodeList;
+      const hasPermission = needRoles.some((r) => userRoleList.includes(r));
+      if (!hasPermission) {
+        console.log('角色不匹配，回到根')
+        next("/");
+        return;
+      }
+    }
+    console.log('放行', to.path)
+  } catch (err) {
+    console.error('守卫异常', err)
+    localStorage.removeItem("token");
+    next("/login");
+    return;
+  }
+
+  next();
 });
+
+
+
 
 export default router
 

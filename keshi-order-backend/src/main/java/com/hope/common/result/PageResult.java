@@ -7,12 +7,11 @@ import lombok.NoArgsConstructor;
 import java.util.List;
 
 @Data
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 public class PageResult<T> {
-    /** 总条数：故意用 Integer，避免被 Long→String 规则转成字符串 */
-    private Integer total;
+    private List<T> records;
+    private Integer total;     // 符合条件的数据总条数
     private Integer pageNum;
     private Integer pageSize;
-    private List<T> list;
 }

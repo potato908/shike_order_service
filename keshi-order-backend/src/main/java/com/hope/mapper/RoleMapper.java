@@ -12,4 +12,17 @@ public interface RoleMapper {
      * @return Role
      */
     Long selectRoleIdByCode(String roleCode);
+
+    /**
+     * 更具角色编码获取角色信息
+     * @param code
+     * @return Role
+     */
+    Role getByRoleCode(String code);
+
+    /**
+     * 新增角色信息
+     * @param r
+     */
+    void insert(Role r);
 }

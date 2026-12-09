@@ -16,7 +16,7 @@
         <result column="shop_status" property="shopStatus"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
-        <result column="is_deleted" property="is_deleted"/>
+        <result column="is_deleted" property="isDeleted"/>
     </resultMap>
 
     <sql id="shopColumns">

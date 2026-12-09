@@ -22,5 +22,5 @@ public class Shop {
     private Integer shopStatus;     // 平台审核状态：0禁用 1正常
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
-    private Integer is_deleted;
+    private Integer isDeleted;
 }
