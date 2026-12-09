@@ -12,7 +12,7 @@ public class RegisterDTO {
     private String username;
 
     @NotBlank
-    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[a-zA-Z0-9]{6,12}$",
+    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{6,12}$",
             message = "密码必须包含大小写字母和数字，长度6-12位")
     private String password;
 

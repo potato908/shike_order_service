@@ -14,7 +14,7 @@ public class MerchantAddDTO {
     String username;        // 商家登录账号，全局唯一
 
     @NotBlank
-    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,12}$",
+    @Pattern(regexp = "^(?=.*[A-Z])(?=.*[a-z])(?=.*\\d).{6,12}$",
             message = "密码必须包含大小写字母和数字，长度6-12位")
     String password;        // 初始密码，明文传入，后端 BCrypt 加密
     String nickname;        // 商家昵称

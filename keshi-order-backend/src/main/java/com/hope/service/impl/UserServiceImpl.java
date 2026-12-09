@@ -83,6 +83,6 @@ public class UserServiceImpl implements UserService {
         }
 
         // 更新用户状态
-        userMapper.updateUserStatusByAdmin(userId, status);
+        userMapper.updateUserStatusById(userId, status);
     }
 }
