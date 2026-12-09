@@ -1,191 +1,260 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import type { UserItem, PageResp } from '@/types/admin'
-import { adminUserPageApi, adminGetUserDetailApi, adminUpdateUserStatusApi } from '@/api/admin/user'
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+import { User, Lock } from '@element-plus/icons-vue'
+import { useAuthStore } from '@/store/auth'
+import { loginApi } from '@/api/auth'
 
-const loading = ref(false)
-const tableData = ref<UserItem[]>([])
-const total = ref(0)
+const router = useRouter();
+const authStore = useAuthStore();
 
-const searchParams = ref({
-  pageNum: 1,
-  pageSize: 10,
+// 表单引用与数据
+const loginFormRef = ref<FormInstance>()
+const loginForm = reactive({
   username: '',
-  nickname: '',
-  phone: '',
-  status: null as 0 | 1 | null
-})
+  password: '',
+});
 
-const detailVisible = ref(false)
-const currentRow = ref<UserItem | null>(null)
+// 记住我（演示用，可对接本地存储）
+const remember = ref(false);
 
-const loadList = async () => {
-  loading.value = true
-  try {
-    const data = await adminUserPageApi(searchParams.value) as PageResp<UserItem>
-    tableData.value = data.records
-    total.value = data.total
-  } catch (e) {
-    ElMessage.error('加载列表失败')
-  } finally {
-    loading.value = false
-  }
+// 页面加载，读取记住的用户名
+const savedName = localStorage.getItem("rememberUsername");
+if (savedName) {
+  loginForm.username = savedName;
+  remember.value = true;
 }
 
-const openDetail = async (row: UserItem) => {
-  currentRow.value = await adminGetUserDetailApi(row.id)
-  detailVisible.value = true
+// 按钮 loading
+const loading = ref(false);
+
+// 校验规则
+const rules: FormRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '长度在 3 到 20 个字符', trigger: 'blur' },
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        // 正则：同时包含大写、小写、数字，长度 6~12
+        const reg = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{6,12}$/
+        if (!reg.test(value)) {
+          callback(new Error('密码必须包含大小写字母和数字，长度6-12位'));
+        } else {
+          callback();
+        }
+      },
+      trigger: 'blur'
+    }
+  ],
 }
 
-const toggleStatus = async (row: UserItem) => {
-  await adminUpdateUserStatusApi({ userId: row.id, status: row.status === 1 ? 0 : 1 })
-  ElMessage.success('状态修改成功')
-  loadList()
+// 根据角色跳转对应首页
+const redirectByRole = (roleCodeList: string[]) => {
+  if (roleCodeList.includes('ADMIN')) return '/admin';
+  if (roleCodeList.includes('MERCHANT')) return '/merchant';
+  return '/user';
 }
 
-onMounted(() => loadList())
+// 提交登录
+const handleLogin = async () => {
+  // 表单校验
+  if (!loginFormRef.value) return;
+  await loginFormRef.value.validate(async (valid) => {
+    if (!valid) return;
+
+    loading.value = true
+    try {
+      // 调用登录接口（按你后端返回结构调整）
+      const res = await loginApi({
+        username: loginForm.username,
+        password: loginForm.password,
+      })
+
+      // 保存 token + 用户信息到 Pinia（内部也会写 localStorage）
+      authStore.setUserInfo({
+        token: res.token,
+        userInfo: {
+          id: res.id,
+          username: res.username,
+          nickname: res.nickname,
+          phone: res.phone,
+          avatar: res.avatar,
+          roleCodeList: res.roleCodeList
+        }
+      });
+
+      // 记住我逻辑
+      if (remember.value) {
+        localStorage.setItem("rememberUsername", loginForm.username);
+      } else {
+        localStorage.removeItem("rememberUsername");
+      }
+
+      ElMessage.success('登录成功');
+
+      // 按角色跳转
+      router.push(redirectByRole(res.roleCodeList))
+    } catch (err: any) {
+      // 拦截器已统一提示，这里可补充页面级处理
+      ElMessage.error(err?.msg || '登录失败，请检查账号密码');
+    } finally {
+      loading.value = false;
+    }
+  })
+}
+
+// 跳转注册页
+const goRegister = () => {
+  router.push('/register');
+}
 </script>
 
 <template>
-  <div class="page">
-    <el-card shadow="hover" class="main-card">
-      <div class="search-bar">
-        <el-input v-model="searchParams.username" placeholder="用户名" clearable style="width:200px" />
-        <el-select v-model="searchParams.status" placeholder="状态" clearable style="width:140px">
-          <el-option label="正常" :value="1" />
-          <el-option label="禁用" :value="0" />
-        </el-select>
-        <el-button type="primary" class="orange-btn" @click="loadList">查询</el-button>
+  <div class="login-page">
+    <el-card class="login-card" shadow="always">
+      <!-- 标题 -->
+      <div class="login-title">
+        <h2>欢迎登录</h2>
+        <p>请输入你的账号信息</p>
       </div>
 
-      <el-table v-loading="loading" :data="tableData" border style="width:100%;margin-top:10px">
-        <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="username" label="账号" width="120" />
-        <el-table-column prop="nickname" label="昵称" width="120" />
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column label="头像" width="80">
-          <template #default="{ row }">
-            <el-image
-              :src="row.avatar"
-              fit="cover"
-              style="width:40px;height:40px; border-radius:6px"
-            >
-              <template #error>
-                <div class="avatar-fallback">无</div>
-              </template>
-            </el-image>
-          </template>
-        </el-table-column>
-        <el-table-column prop="addressCount" label="收货地址数" width="90" />
-        <el-table-column prop="orderCount" label="订单数量" width="90" />
-        <el-table-column prop="createTime" label="创建时间" width="170" />
-        <el-table-column prop="lastLoginTime" label="最后登录" width="170" />
-        <el-table-column label="状态" width="90">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-              {{ row.status === 1 ? '正常' : '禁用' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="160">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-            <el-button link :type="row.status === 0 ? 'success' : 'danger'" @click="toggleStatus(row)">
-              {{ row.status === 0 ? '启用' : '禁用' }}
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-
-      <el-pagination
-        v-model:current-page="searchParams.pageNum"
-        v-model:page-size="searchParams.pageSize"
-        :total="total"
-        layout="total, sizes, prev, pager, next, jumper"
-        @change="loadList"
-        style="margin-top:10px;text-align:right"
-      />
-    </el-card>
-
-    <el-dialog v-model="detailVisible" title="用户详情" width="600px">
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="用户ID">
-          {{ currentRow?.id || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="账号">
-          {{ currentRow?.username || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="昵称">
-          {{ currentRow?.nickname || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="手机号">
-          {{ currentRow?.phone || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="头像">
-          <el-image
-            v-if="currentRow?.avatar"
-            :src="currentRow.avatar"
-            fit="cover"
-            style="width:60px;height:60px;border-radius:6px"
+      <!-- 登录表单 -->
+      <el-form
+        ref="loginFormRef"
+        :model="loginForm"
+        :rules="rules"
+        label-position="top"
+        size="large"
+        @keyup.enter="handleLogin"
+      >
+        <!-- 账号 -->
+        <el-form-item label="账号" prop="username">
+          <el-input
+            v-model="loginForm.username"
+            placeholder="请输入用户名"
+            :prefix-icon="User"
+            clearable
           />
-          <span v-else class="text-gray-400">暂无头像</span>
-        </el-descriptions-item>
-        <el-descriptions-item label="收货地址数量">
-          {{ currentRow?.addressCount ?? 0 }}
-        </el-descriptions-item>
-        <el-descriptions-item label="订单数量">
-          {{ currentRow?.orderCount ?? 0 }}
-        </el-descriptions-item>
-        <el-descriptions-item label="账号状态">
-          <el-tag :type="currentRow?.status === 1 ? 'success' : 'danger'">
-            {{ currentRow?.status === 1 ? '正常' : '禁用' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">
-          {{ currentRow?.createTime || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="最后登录时间">
-          {{ currentRow?.lastLoginTime || '-' }}
-        </el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
+        </el-form-item>
+
+        <!-- 密码 -->
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="loginForm.password"
+            type="password"
+            placeholder="请输入密码"
+            :prefix-icon="Lock"
+            show-password
+            clearable
+          />
+        </el-form-item>
+
+        <!-- 记住我 / 忘记密码（可选） -->
+        <div class="login-extra">
+          <el-checkbox v-model="remember">记住我</el-checkbox>
+          <el-link type="primary" underline="never">忘记密码？</el-link>
+        </div>
+
+        <!-- 登录按钮 -->
+        <el-form-item>
+          <el-button
+            type="primary"
+            class="login-btn"
+            :loading="loading"
+            @click="handleLogin"
+          >
+            {{ loading ? '登录中...' : '登 录' }}
+          </el-button>
+        </el-form-item>
+
+        <!-- 跳转注册 -->
+        <div class="login-footer">
+          还没有账号？
+          <el-link type="primary" underline="never" @click="goRegister">
+            立即注册
+          </el-link>
+        </div>
+      </el-form>
+    </el-card>
   </div>
 </template>
 
 <style scoped>
-.page {
-  padding: 20px;
-  /* 和登录暖色系配套的浅底色，不是冷灰 */
-  background-color: #fff5ee;
-  min-height: 100%;
-}
-.main-card {
-  border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(212, 80, 16, 0.08);
-}
-.search-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.orange-btn {
-  background-color: #f27022 !important;
-  border-color: #f27022 !important;
-}
-.orange-btn:hover {
-  background-color: #e05f15 !important;
-  border-color: #e05f15 !important;
-}
-.avatar-fallback {
-  width: 100%;
-  height: 100%;
-  background: #f8e6dc;
+/* 全屏背景 */
+.login-page {
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #b4501c;
-  font-size: 12px;
-  border-radius: 6px;
+  background-image: url('@/assets/login-bg.png');
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  padding: 20px;
 }
+
+.login-card {
+  /* 删掉 left:-250px，恢复居中 */
+  width: 400px;
+  max-width: 100%;
+  border-radius: 20px;
+  padding: 32px 28px;
+  /* 半透明白，柔和贴合橙色背景 */
+  background-color: rgba(255, 255, 255, 0.82);
+  /* 柔和阴影，不重 */
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.login-title {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-title h2 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  color: #d45010; /* 暖橙色，和背景色调呼应 */
+  font-weight: 600;
+}
+
+.login-title p {
+  margin: 0;
+  color: #7c4224;
+  font-size: 14px;
+}
+
+.login-extra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.login-btn {
+  width: 100%;
+  height: 46px;
+  font-size: 16px;
+  border-radius: 10px;
+  /* 按钮改成和画面协调的暖橙 */
+  background-color: #f27022;
+  border-color: #f27022;
+}
+.login-btn:hover {
+  background-color: #e05f15;
+  border-color: #e05f15;
+}
+
+.login-footer {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+  color: #6c381d;
+}
+
 </style>

@@ -112,38 +112,61 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore();
+  console.log('【路由守卫】to.path = ', to.path)
   const whiteList = ["/login", "/register"];
-  const token = authStore.token || localStorage.getItem("token");
-
+  if (to.path === '/') {
+    console.log('命中根路径，跳 login')
+    next('/login')
+    return
+  }
   if (whiteList.includes(to.path)) {
+    console.log('白名单放行', to.path)
     next();
     return;
   }
 
-  if (!token) {
+  let token: string | null = null;
+  try {
+    const authStore = useAuthStore();
+    token = authStore.token;
+    if (!token) {
+      token = localStorage.getItem("token");
+    }
+
+    if (!token) {
+      console.log('无token，跳登录')
+      next("/login");
+      return;
+    }
+
+    if (!authStore.userInfo.id) {
+      console.log('开始拉取用户信息')
+      await authStore.fetchUserInfo();
+      console.log('拉取用户信息完成')
+    }
+
+    const needRoles = to.meta.role as Role[] | undefined;
+    if (needRoles) {
+      const userRoleList = authStore.userInfo.roleCodeList;
+      const hasPermission = needRoles.some((r) => userRoleList.includes(r));
+      if (!hasPermission) {
+        console.log('角色不匹配，回到根')
+        next("/");
+        return;
+      }
+    }
+    console.log('放行', to.path)
+  } catch (err) {
+    console.error('守卫异常', err)
+    localStorage.removeItem("token");
     next("/login");
     return;
   }
 
-  // 如果有 token 但是还没有用户信息，可以在这里调用 fetchUserInfo
-  if (!authStore.userInfo.id) {
-    await authStore.fetchUserInfo()
-  }
+  next();
+});
 
-  // 角色权限校验
-  const needRoles = to.meta.role as Role[] | undefined
-  if (needRoles) {
-    const userRoleList = authStore.userInfo.roleCodeList
-    const hasPermission = needRoles.some(r => userRoleList.includes(r))
-    if (!hasPermission) {
-      next('/')
-      return
-    }
-  }
 
-  next()
-})
 
 
 export default router
