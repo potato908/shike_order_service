@@ -1,6 +1,6 @@
 spring:
   profiles:
-    active: devl
+    active: dev1
 logging:
   file:
     path: D:\mycode\logs

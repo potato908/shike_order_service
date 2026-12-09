@@ -158,7 +158,8 @@ public class MerchantServiceImpl implements MerchantService {
         PageResult<MerchantVO> pageResult = new PageResult<>();
         pageResult.setRecords(merchantList);
         pageResult.setTotal(total);;
-
+        pageResult.setPageNum(pageNum);
+        pageResult.setPageSize(pageSize);
 
         return pageResult;
     }

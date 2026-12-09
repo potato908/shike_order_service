@@ -2,16 +2,158 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.hope.mapper.ShopMapper">
-    
+
     <resultMap id="shopMap" type="Shop">
         <result column="shop_name" property="shopName"/>
     </resultMap>
 
+    <resultMap id="shopAdminVOMap" type="com.hope.vo.ShopAdminVO" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="merchant_username" property="merchantUsername"/>
+        <result column="dish_count" property="dishCount"/>
+        <result column="order_count" property="orderCount"/>
+    </resultMap>
 
     <insert id="insertShop">
+        INSERT INTO
+            shop (id, merchant_user_id, shop_name, shop_avatar, start_delivery_price, delivery_fee, shop_intro, business_status, shop_status, is_deleted)
+        VALUES
+            (#{id}, #{merchantUserId}, #{shopName}, #{shopAvatar}, #{startDeliveryPrice}, #{deliveryFee}, #{shopIntro}, #{businessStatus}, #{shopStatus}, #{isDeleted})
     </insert>
 
+    <update id="closeShopByMerchantUserId">
+        UPDATE shop SET shop_status = 0 WHERE merchant_user_id = #{userId}
     </update>
 
+    <update id="updateShopStatus">
+        UPDATE shop SET shop_status = #{shopStatus} WHERE id = #{shopId} AND is_deleted = 0
     </update>
+
+    <update id="updateShopIsDeleted">
+        UPDATE shop SET is_deleted = 1 WHERE is_deleted = 0 AND id = #{shopId};
+    </update>
+
+    <update id="updateShop">
+        UPDATE shop
+        <set>
+            <if test="shop.shopName != null">
+                shop_name = #{shop.shopName},
+            </if>
+            <if test="shop.shopAvatar != null">
+                shop_avatar = #{shop.shopAvatar},
+            </if>
+            <if test="shop.startDeliveryPrice != null">
+                start_delivery_price = #{shop.startDeliveryPrice},
+            </if>
+            <if test="shop.deliveryFee != null">
+                delivery_fee = #{shop.deliveryFee},
+            </if>
+            <if test="shop.shopIntro != null">
+                shop_intro = #{shop.shopIntro},
+            </if>
+            <if test="shop.businessStatus != null">
+                business_status = #{shop.businessStatus},
+            </if>
+            <if test="shop.shopStatus != null">
+                shop_status = #{shop.shopStatus},
+            </if>
+        </set>
+        WHERE id = #{shop.id} AND is_deleted = 0
+    </update>
+
+
+    <select id="countByShopName" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM shop WHERE shop_name = #{shopName} AND shop_status = 1 AND is_deleted = 0;
+    </select>
+
+    <select id="selectAdminShopPage" resultMap="shopAdminVOMap">
+        SELECT
+        s.id,
+        s.shop_name,
+        s.shop_avatar,
+        s.shop_intro,
+        s.start_delivery_price,
+        s.delivery_fee,
+        s.business_status,
+        s.shop_status,
+        s.merchant_user_id,
+        u.username AS merchant_username,
+        COUNT(DISTINCT d.id) AS dish_count,
+        COUNT(DISTINCT o.id) AS order_count,
+        s.create_time
+        FROM shop AS s
+        INNER JOIN sys_user AS u ON s.merchant_user_id = u.id
+        LEFT JOIN dish AS d ON d.shop_id = s.id AND d.is_deleted = 0
+        LEFT JOIN `order` AS o ON o.shop_id = s.id
+        WHERE s.is_deleted = 0
+        <if test="shopName != null and shopName != ''">
+            AND s.shop_name LIKE CONCAT('%', #{shopName}, '%')
+        </if>
+        <if test="shopStatus != null">
+            AND s.shop_status = #{shopStatus}
+        </if>
+        <if test="businessStatus != null">
+            AND s.business_status = #{businessStatus}
+        </if>
+        GROUP BY s.id, u.username
+        ORDER BY s.create_time DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAdminShopPage" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT s.id)
+        FROM shop AS s
+        INNER JOIN sys_user AS u ON s.merchant_user_id = u.id
+        WHERE s.is_deleted = 0
+        <if test="shopName != null and shopName != ''">
+            AND s.shop_name LIKE CONCAT('%', #{shopName}, '%')
+        </if>
+        <if test="shopStatus != null">
+            AND s.shop_status = #{shopStatus}
+        </if>
+        <if test="businessStatus != null">
+            AND s.business_status = #{businessStatus}
+        </if>
+    </select>
+
+    <select id="selectAdminShopDetailById" resultMap="shopAdminVOMap">
+        SELECT
+            s.id,
+            s.shop_name,
+            s.shop_avatar,
+            s.shop_intro,
+            s.start_delivery_price,
+            s.delivery_fee,
+            s.business_status,
+            s.shop_status,
+            s.merchant_user_id,
+            u.username AS merchant_username,
+            COUNT(DISTINCT d.id) AS dish_count,
+            COUNT(DISTINCT o.id) AS order_count,
+            s.create_time
+        FROM shop AS s
+                 INNER JOIN sys_user AS u ON s.merchant_user_id = u.id
+                 LEFT JOIN dish AS d ON d.shop_id = s.id AND d.is_deleted = 0
+                 LEFT JOIN `order` AS o ON o.shop_id = s.id
+        WHERE s.is_deleted = 0 AND s.id = #{shopId}
+        GROUP BY s.id
+    </select>
+
+    <select id="selectShopById" resultType="com.hope.domain.Shop">
+        SELECT
+            id,
+            merchant_user_id,
+            shop_name,
+            shop_avatar,
+            start_delivery_price,
+            delivery_fee,
+            shop_intro,
+            business_status,
+            shop_status,
+            create_time,
+            update_time,
+            is_deleted
+        FROM shop
+        WHERE id = #{shopId} AND is_deleted = 0
+    </select>
 </mapper>

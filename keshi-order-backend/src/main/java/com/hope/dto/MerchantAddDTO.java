@@ -17,6 +17,7 @@ public class MerchantAddDTO {
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{6,12}$",
             message = "密码必须包含大小写字母和数字，长度6-12位")
     String password;        // 初始密码，明文传入，后端 BCrypt 加密
+
     String nickname;        // 商家昵称
     String phone;           // 联系电话
     String avatar;          // 头像

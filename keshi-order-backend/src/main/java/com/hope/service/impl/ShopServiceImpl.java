@@ -42,6 +42,8 @@ public class ShopServiceImpl implements ShopService {
         PageResult<ShopAdminVO> pageResult = new PageResult<>();
         pageResult.setRecords(records);
         pageResult.setTotal(total);
+        pageResult.setPageNum(pageNum);
+        pageResult.setPageSize(pageSize);
 
         return pageResult;
     }

@@ -91,4 +91,5 @@ export function del(url: string, params?: any) {
   return service.delete(url, { params })
 }
 
+
 export default { post, get, put, del };

@@ -13,7 +13,7 @@
         <result column="shop_id" property="shopId"/>
     </resultMap>
 
-    <resultMap id="UserAdminVOMap" type="com.hope.vo.UserAdminVO">
+    <resultMap id="UserAdminVOMap" type="com.hope.vo.UserAdminVO" autoMapping="true">
         <result column="addressCount" property="addressCount"/>
         <result column="orderCount" property="orderCount"/>
     </resultMap>
@@ -165,7 +165,7 @@
           AND u.id = #{userId}
     </select>
 
-    <select id="selectAdminUserPage" resultType="com.hope.vo.UserAdminVO">
+    <select id="selectAdminUserPage" resultMap="UserAdminVOMap">
         SELECT
         u.id,
         u.username,

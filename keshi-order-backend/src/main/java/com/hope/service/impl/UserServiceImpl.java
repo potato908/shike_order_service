@@ -43,6 +43,8 @@ public class UserServiceImpl implements UserService {
         PageResult<UserAdminVO> pageResult = new PageResult<>();
         pageResult.setRecords(records);
         pageResult.setTotal(total);
+        pageResult.setPageNum(pageNum);
+        pageResult.setPageSize(pageSize);
 
         return pageResult;
     }
