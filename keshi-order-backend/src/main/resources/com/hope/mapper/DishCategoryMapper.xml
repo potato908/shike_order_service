@@ -24,6 +24,19 @@
         ORDER BY c.sort ASC, c.id ASC
     </select>
 
+    <select id="selectOnSaleListByShopId" resultType="com.hope.vo.DishCategoryVO">
+        SELECT c.id,
+               c.category_name AS categoryName,
+               c.sort,
+               c.create_time   AS createTime,
+               (SELECT COUNT(*) FROM dish d
+                WHERE d.category_id = c.id AND d.shop_id = c.shop_id
+                  AND d.is_deleted = 0 AND d.is_sale = 1) AS dishCount
+        FROM dish_category c
+        WHERE c.shop_id = #{shopId} AND c.is_deleted = 0
+        ORDER BY c.sort ASC, c.id ASC
+    </select>
+
     <select id="selectById" resultMap="categoryMap">
         SELECT id, shop_id, category_name, sort, create_time, update_time, is_deleted
         FROM dish_category
