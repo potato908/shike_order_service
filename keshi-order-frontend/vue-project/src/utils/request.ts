@@ -71,25 +71,22 @@ service.interceptors.response.use(
   }
 )
 
-// 封装 post
-export function post(url: string, data: Record<string, any>) {
-  return service.post(url, data)
+// 响应拦截器已经把 Result.data 取出来了，这里用泛型把返回值标成 T，
+// 否则调用方拿到的是 AxiosResponse 类型，type-check 会全部报错。
+export function post<T = any>(url: string, data: Record<string, any> = {}): Promise<T> {
+  return service.post(url, data) as unknown as Promise<T>
 }
 
-// 封装 get
-export function get(url: string, params?: any) {
-  return service.get(url, { params })
+export function get<T = any>(url: string, params?: any): Promise<T> {
+  return service.get(url, { params }) as unknown as Promise<T>
 }
 
-// 封装 put
-export function put(url: string, data: Record<string, any>) {
-  return service.put(url, data)
+export function put<T = any>(url: string, data: Record<string, any> = {}): Promise<T> {
+  return service.put(url, data) as unknown as Promise<T>
 }
 
-// 封装 delete
-export function del(url: string, params?: any) {
-  return service.delete(url, { params })
+export function del<T = any>(url: string, params?: any): Promise<T> {
+  return service.delete(url, { params }) as unknown as Promise<T>
 }
-
 
 export default { post, get, put, del };

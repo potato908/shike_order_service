@@ -16,6 +16,13 @@ import OrderDetail from "@/views/order/OrderDetail.vue";
 import UserProfile from "@/views/user/UserProfile.vue";
 import AddressList from "@/views/user/AddressList.vue";
 import AddressEdit from "@/views/user/AddressEdit.vue";
+// 商家端
+import MerchantLayout from "@/views/merchant/MerchantLayout.vue";
+import MerchantShop from "@/views/merchant/Shop.vue";
+import MerchantCategory from "@/views/merchant/Category.vue";
+import MerchantDish from "@/views/merchant/Dish.vue";
+import MerchantOrder from "@/views/merchant/Order.vue";
+import MerchantStats from "@/views/merchant/Stats.vue";
 // 管理员端
 import AdminLayout from "@/views/admin/AdminLayout.vue";
 import AdminUser from '@/views/admin/user/index.vue';
@@ -76,7 +83,20 @@ const routes: RouteRecordRaw[] = [
     name: 'AddressEdit',
     component: AddressEdit
   },
-  // 管理员端
+  // 商家端
+  {
+    path: '/merchant',
+    component: MerchantLayout,
+    redirect: '/merchant/order',
+    meta: { role: ['MERCHANT'] },
+    children: [
+      { path: 'order', name: 'MerchantOrder', component: MerchantOrder, meta: { role: ['MERCHANT'] } },
+      { path: 'dish', name: 'MerchantDish', component: MerchantDish, meta: { role: ['MERCHANT'] } },
+      { path: 'category', name: 'MerchantCategory', component: MerchantCategory, meta: { role: ['MERCHANT'] } },
+      { path: 'shop', name: 'MerchantShop', component: MerchantShop, meta: { role: ['MERCHANT'] } },
+      { path: 'stats', name: 'MerchantStats', component: MerchantStats, meta: { role: ['MERCHANT'] } }
+    ]
+  },  // 管理员端
   {
     path: '/admin',
     component: AdminLayout,
@@ -150,8 +170,13 @@ router.beforeEach(async (to, from, next) => {
       const userRoleList = authStore.userInfo.roleCodeList;
       const hasPermission = needRoles.some((r) => userRoleList.includes(r));
       if (!hasPermission) {
-        console.log('角色不匹配，回到根')
-        next("/");
+        console.log('角色不匹配，跳回角色首页')
+        const home = userRoleList.includes('ADMIN')
+          ? '/admin'
+          : userRoleList.includes('MERCHANT')
+            ? '/merchant'
+            : '/order/list'
+        next(home);
         return;
       }
     }

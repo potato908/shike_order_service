@@ -15,7 +15,7 @@
         <result column="shop_status" property="shopStatus"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
-        <result column="is_deleted" property="is_deleted"/>
+        <result column="is_deleted" property="isDeleted"/>
     </resultMap>
 
     <resultMap id="shopAdminVOMap" type="com.hope.vo.ShopAdminVO" autoMapping="true">
@@ -63,29 +63,30 @@
     <update id="updateShop">
         UPDATE shop
         <set>
-            <if test="shop.shopName != null">
-                shop_name = #{shop.shopName},
+            <if test="shopName != null">
+                shop_name = #{shopName},
             </if>
-            <if test="shop.shopAvatar != null">
-                shop_avatar = #{shop.shopAvatar},
+            <if test="shopAvatar != null">
+                shop_avatar = #{shopAvatar},
             </if>
-            <if test="shop.startDeliveryPrice != null">
-                start_delivery_price = #{shop.startDeliveryPrice},
+            <if test="startDeliveryPrice != null">
+                start_delivery_price = #{startDeliveryPrice},
             </if>
-            <if test="shop.deliveryFee != null">
-                delivery_fee = #{shop.deliveryFee},
+            <if test="deliveryFee != null">
+                delivery_fee = #{deliveryFee},
             </if>
-            <if test="shop.shopIntro != null">
-                shop_intro = #{shop.shopIntro},
+            <if test="shopIntro != null">
+                shop_intro = #{shopIntro},
             </if>
-            <if test="shop.businessStatus != null">
-                business_status = #{shop.businessStatus},
+            <if test="businessStatus != null">
+                business_status = #{businessStatus},
             </if>
-            <if test="shop.shopStatus != null">
-                shop_status = #{shop.shopStatus},
+            <if test="shopStatus != null">
+                shop_status = #{shopStatus},
             </if>
+        update_time = NOW()
         </set>
-        WHERE id = #{shop.id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0
     </update>
 
 
