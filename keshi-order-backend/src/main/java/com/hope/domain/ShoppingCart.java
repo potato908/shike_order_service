@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ShoppingCart {
-    private Long id;
+    private Long id;     //购物车ID
     private Long userId; // 用户ID
     private Long shopId; // 店铺ID
     private Long dishId;     // 菜品ID

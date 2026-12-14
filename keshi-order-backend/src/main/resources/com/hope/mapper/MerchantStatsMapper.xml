@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.MerchantStatsMapper">
+
+    <sql id="todayRange">
+        AND create_time &gt;= CURDATE()
+        AND create_time &lt; CURDATE() + INTERVAL 1 DAY
+    </sql>
+
+    <select id="countTodayOrders" resultType="int">
+        SELECT COUNT(*) FROM `order`
+        WHERE shop_id = #{shopId}
+        <include refid="todayRange"/>
+    </select>
+
+    <!-- 营业额口径：已支付、且不是待接单/已取消 -->
+    <select id="sumTodayTurnover" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(pay_amount), 0) FROM `order`
+        WHERE shop_id = #{shopId}
+        AND pay_status = 1
+        AND order_status IN (2, 3, 4)
+        <include refid="todayRange"/>
+    </select>
+
+    <select id="countPending" resultType="int">
+        SELECT COUNT(*) FROM `order`
+        WHERE shop_id = #{shopId} AND order_status = 1
+    </select>
+
+    <select id="countTotalOrders" resultType="int">
+        SELECT COUNT(*) FROM `order` WHERE shop_id = #{shopId}
+    </select>
+
+    <select id="selectTrend" resultType="com.hope.vo.TrendPointVO">
+        SELECT DATE(create_time) AS date,
+            COUNT(*)          AS orderCount,
+            IFNULL(SUM(CASE WHEN pay_status = 1 AND order_status IN (2, 3, 4)
+            THEN pay_amount ELSE 0 END), 0) AS turnover
+        FROM `order`
+        WHERE shop_id = #{shopId}
+          AND create_time &gt;= #{startDate}
+        GROUP BY DATE(create_time)
+        ORDER BY date ASC
+    </select>
+
+    <select id="selectTopDishes" resultType="com.hope.vo.TopDishVO">
+        SELECT od.dish_name         AS dishName,
+               SUM(od.dish_num)     AS dishNum,
+               SUM(od.sub_amount)   AS amount
+        FROM order_detail od
+                 INNER JOIN `order` o ON o.id = od.order_id
+        WHERE o.shop_id = #{shopId}
+          AND o.order_status IN (2, 3, 4)
+        GROUP BY od.dish_name
+        ORDER BY dishNum DESC, amount DESC
+            LIMIT #{limit}
+    </select>
+</mapper>

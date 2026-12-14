@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.AdminOrderMapper">
+
+    <sql id="adminWhere">
+        <where>
+            <if test="orderStatus != null">AND o.order_status = #{orderStatus}</if>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectAllPage" resultType="com.hope.vo.OrderListVO">
+        SELECT
+        o.id,
+        o.order_no        AS orderNo,
+        ua.receiver_name  AS receiverName,
+        ua.receiver_phone AS receiverPhone,
+        ua.address_detail AS addressDetail,
+        o.total_amount    AS totalAmount,
+        o.delivery_fee    AS deliveryFee,
+        o.pay_amount      AS payAmount,
+        o.pay_status      AS payStatus,
+        o.order_status    AS orderStatus,
+        o.create_time     AS createTime,
+        s.shop_name       AS shopName
+        FROM `order` o
+        LEFT JOIN user_address ua ON ua.id = o.address_id
+        LEFT JOIN shop s ON s.id = o.shop_id
+        <include refid="adminWhere"/>
+        ORDER BY o.create_time DESC, o.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAllPage" resultType="int">
+        SELECT COUNT(*)
+        FROM `order` o
+        <include refid="adminWhere"/>
+    </select>
+
+    <select id="selectAdminDetail" resultType="com.hope.vo.OrderDetailVO">
+        SELECT
+            o.id,
+            o.order_no        AS orderNo,
+            o.user_id         AS userId,
+            o.shop_id         AS shopId,
+            s.shop_name       AS shopName,
+            ua.receiver_name  AS receiverName,
+            ua.receiver_phone AS receiverPhone,
+            ua.address_detail AS addressDetail,
+            o.total_amount    AS totalAmount,
+            o.delivery_fee    AS deliveryFee,
+            o.pay_amount      AS payAmount,
+            o.pay_status      AS payStatus,
+            o.order_status    AS orderStatus,
+            o.refuse_reason   AS refuseReason,
+            o.create_time     AS createTime,
+            o.pay_time        AS payTime,
+            o.accept_time     AS acceptTime,
+            o.finish_time     AS finishTime
+        FROM `order` o
+                 LEFT JOIN user_address ua ON ua.id = o.address_id
+                 LEFT JOIN shop s ON s.id = o.shop_id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="selectItems" resultType="com.hope.vo.OrderItemVO">
+        SELECT
+            dish_name  AS dishName,
+            dish_img   AS dishImg,
+            dish_price AS dishPrice,
+            dish_num   AS dishNum,
+            sub_amount AS subAmount
+        FROM order_detail
+        WHERE order_id = #{orderId}
+    </select>
+
+</mapper>

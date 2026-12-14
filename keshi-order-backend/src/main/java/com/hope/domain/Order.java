@@ -1,8 +1,11 @@
 package com.hope.domain;
 
+import lombok.Data;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Data
 public class Order {
     private Long id;    // 订单主键
     private String orderNo;     // 订单编号（唯一字符串）

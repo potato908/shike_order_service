@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.MerchantOrderMapper">
+
+    <!-- order 是 MySQL 保留字，必须用反引号 -->
+    <sql id="orderColumns">
+        o.id,
+        o.order_no        AS orderNo,
+        ua.receiver_name  AS receiverName,
+        ua.receiver_phone AS receiverPhone,
+        ua.address_detail AS addressDetail,
+        o.total_amount    AS totalAmount,
+        o.delivery_fee    AS deliveryFee,
+        o.pay_amount      AS payAmount,
+        o.pay_status      AS payStatus,
+        o.order_status    AS orderStatus,
+        o.create_time     AS createTime
+    </sql>
+
+    <sql id="pageWhere">
+        WHERE o.shop_id = #{shopId}
+        <if test="orderStatus != null">AND o.order_status = #{orderStatus}</if>
+        <if test="orderNo != null and orderNo != ''">
+            AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.hope.vo.OrderListVO">
+        SELECT <include refid="orderColumns"/>
+        FROM `order` o
+        LEFT JOIN user_address ua ON ua.id = o.address_id
+        <include refid="pageWhere"/>
+        ORDER BY o.create_time DESC, o.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countPage" resultType="int">
+        SELECT COUNT(*)
+        FROM `order` o
+        <include refid="pageWhere"/>
+    </select>
+
+    <select id="selectDetail" resultType="com.hope.vo.OrderDetailVO">
+        SELECT <include refid="orderColumns"/>,
+        o.refuse_reason AS refuseReason,
+        o.pay_time      AS payTime,
+        o.accept_time   AS acceptTime,
+        o.finish_time   AS finishTime
+        FROM `order` o
+        LEFT JOIN user_address ua ON ua.id = o.address_id
+        WHERE o.id = #{id} AND o.shop_id = #{shopId}
+    </select>
+
+    <select id="selectItems" resultType="com.hope.vo.OrderItemVO">
+        SELECT dish_name  AS dishName,
+               dish_img   AS dishImg,
+               dish_price AS dishPrice,
+               dish_num   AS dishNum,
+               sub_amount AS subAmount
+        FROM order_detail
+        WHERE order_id = #{orderId}
+    </select>
+
+    <!-- 状态流转用“带原状态条件”的更新，影响行数为 0 说明状态已被改过 -->
+    <update id="accept">
+        UPDATE `order`
+        SET order_status = 2, accept_time = NOW()
+        WHERE id = #{id} AND shop_id = #{shopId} AND order_status = 1
+    </update>
+
+    <update id="refuse">
+        UPDATE `order`
+        SET order_status = 5, refuse_reason = #{refuseReason}
+        WHERE id = #{id} AND shop_id = #{shopId} AND order_status = 1
+    </update>
+
+    <update id="deliver">
+        UPDATE `order`
+        SET order_status = 3
+        WHERE id = #{id} AND shop_id = #{shopId} AND order_status = 2
+    </update>
+
+    <update id="finish">
+        UPDATE `order`
+        SET order_status = 4, finish_time = NOW()
+        WHERE id = #{id} AND shop_id = #{shopId} AND order_status = 3
+    </update>
+</mapper>

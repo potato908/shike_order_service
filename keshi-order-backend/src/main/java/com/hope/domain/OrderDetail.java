@@ -1,7 +1,10 @@
 package com.hope.domain;
 
+import lombok.Data;
+
 import java.math.BigDecimal;
 
+@Data
 public class OrderDetail {
     private Long id;
     private Long orderId; // 订单主表ID

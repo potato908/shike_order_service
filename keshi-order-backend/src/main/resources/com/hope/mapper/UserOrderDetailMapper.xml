@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hope.mapper.UserOrderDetailMapper">
+
+    <sql id="itemColumns">
+        dish_id    AS dishId,
+        dish_name  AS dishName,
+        dish_img   AS dishImg,
+        dish_price AS dishPrice,
+        dish_num   AS dishNum,
+        sub_amount AS subAmount
+    </sql>
+
+    <insert id="insertBatch">
+        INSERT INTO order_detail
+            (id, order_id, dish_id, dish_name, dish_img, dish_price, dish_num, sub_amount)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.orderId}, #{item.dishId}, #{item.dishName},
+             #{item.dish_img}, #{item.dish_price}, #{item.dishNum}, #{item.subAmount})
+        </foreach>
+    </insert>
+
+    <select id="selectByOrderId" resultType="com.hope.vo.UserOrderItemVO">
+        SELECT <include refid="itemColumns"/>
+        FROM order_detail
+        WHERE order_id = #{orderId}
+        ORDER BY id
+    </select>
+
+    <select id="selectByOrderIds" resultType="com.hope.vo.UserOrderItemVO">
+        SELECT order_id AS orderId, <include refid="itemColumns"/>
+        FROM order_detail
+        WHERE order_id IN
+        <foreach collection="orderIds" open="(" separator="," close=")" item="orderId">
+            #{orderId}
+        </foreach>
+        ORDER BY order_id, id
+    </select>
+</mapper>
