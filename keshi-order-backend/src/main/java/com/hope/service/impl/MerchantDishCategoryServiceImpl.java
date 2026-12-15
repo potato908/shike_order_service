@@ -28,7 +28,7 @@ public class MerchantDishCategoryServiceImpl implements MerchantDishCategoryServ
 
     /** 取当前登录商家的店铺，没开通则报错 */
     private Long currentShopId() {
-        Shop shop = shopMapper.selectByMerchantUserId(SecurityUtil.getUserId());
+        Shop shop = shopMapper.selectShopById(SecurityUtil.getUserId());
         if (shop == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "请先开通店铺");
         }

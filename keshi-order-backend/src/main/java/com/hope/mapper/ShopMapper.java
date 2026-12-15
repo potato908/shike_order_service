@@ -32,7 +32,7 @@ public interface ShopMapper {
      * 根据id修改店铺的状态
      * @param userId
      */
-    void closeShopByMerchantUserId(@Param("userId") Long userId);
+    void closeShopByMerchantUserId(Long userId);
 
     /**
      * 获取店铺列表
@@ -67,13 +67,13 @@ public interface ShopMapper {
      * @param shopId
      * @param shopStatus
      */
-    void updateShopStatus(@Param("shopId") Long shopId, @Param("shopStatus") Integer shopStatus);
+    void updateShopStatus(Long shopId, Integer shopStatus);
 
     /**
      * 根据id删除店铺
      * @param shopId
      */
-    void updateShopIsDeleted(@Param("shopId") Long shopId);
+    void updateShopIsDeleted(Long shopId);
 
     /**
      * 修改店铺信息
