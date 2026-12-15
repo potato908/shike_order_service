@@ -25,7 +25,7 @@ public class MerchantOrderServiceImpl implements MerchantOrderService {
     private final ShopMapper shopMapper;
 
     private Long currentShopId() {
-        Shop shop = shopMapper.selectByMerchantUserId(SecurityUtil.getUserId());
+        Shop shop = shopMapper.selectShopById(SecurityUtil.getUserId());
         if (shop == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "请先开通店铺");
         }

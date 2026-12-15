@@ -24,7 +24,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         int total = adminOrderMapper.countAllPage(orderStatus, orderNo);
         List<OrderListVO> list = total == 0 ? List.of()
                 : adminOrderMapper.selectAllPage(orderStatus, orderNo, (num - 1) * size, size);
-        return new PageResult<>(list, total, num, size);
+        return new PageResult<>(total, num, size, list);
     }
 
     @Override
