@@ -40,4 +40,30 @@
         </foreach>
         AND is_deleted = 0
     </select>
+
+    <!-- 用户端店铺列表的公共条件：平台禁用/已删除的店铺不可见 -->
+    <sql id="browseWhere">
+        WHERE is_deleted = 0
+        AND shop_status = 1
+        <if test="keyword != null and keyword != ''">
+            AND shop_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        <if test="businessStatus != null">
+            AND business_status = #{businessStatus}
+        </if>
+    </sql>
+
+    <select id="selectBrowseList" resultMap="shopMap">
+        SELECT <include refid="shopColumns"/>
+        FROM shop
+        <include refid="browseWhere"/>
+        ORDER BY business_status DESC, create_time DESC, id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countBrowseList" resultType="int">
+        SELECT COUNT(*)
+        FROM shop
+        <include refid="browseWhere"/>
+    </select>
 </mapper>
