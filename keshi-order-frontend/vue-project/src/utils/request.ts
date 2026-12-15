@@ -46,17 +46,17 @@ service.interceptors.response.use(
       case 409:
       case 500:
         ElMessage.error(msg || "请求异常");
-        return Promise.reject(res)
+        return Promise.reject(res);
       default:
         ElMessage.error(msg || "未知异常");
-        return Promise.reject(res)
+        return Promise.reject(res);
     }
   },
   (error) => {
     // http 状态码，比如 404、503、网络错误
-    const status = error.response?.status
+    const status = error.response?.status;
     if (status === 401) {
-      localStorage.removeItem('token')
+      localStorage.removeItem('token');
       ElMessage.error("登录已失效，请重新登录");
       router.push('/login');
     } else if (status === 404) {
@@ -66,30 +66,27 @@ service.interceptors.response.use(
     } else if (!error.response) {
       ElMessage.error("网络连接失败，请检查网络");
     }
-    console.error('请求失败：', error)
-    return Promise.reject(error)
+    console.error('请求失败：', error);
+    return Promise.reject(error);
   }
 )
 
-// 封装 post
-export function post(url: string, data: Record<string, any>) {
-  return service.post(url, data)
+// 响应拦截器已经把 Result.data 取出来了，这里用泛型把返回值标成 T，
+// 否则调用方拿到的是 AxiosResponse 类型，type-check 会全部报错。
+export function post<T = any>(url: string, data: Record<string, any> = {}): Promise<T> {
+  return service.post(url, data) as unknown as Promise<T>;
 }
 
-// 封装 get
-export function get(url: string, params?: any) {
-  return service.get(url, { params })
+export function get<T = any>(url: string, params?: any): Promise<T>{
+  return service.get(url, { params }) as unknown as Promise<T>;
 }
 
-// 封装 put
-export function put(url: string, data: Record<string, any>) {
-  return service.put(url, data)
+export function put<T = any>(url: string, data: Record<string, any> = {}): Promise<T> {
+  return service.put(url, data) as unknown as Promise<T>;
 }
 
-// 封装 delete
-export function del(url: string, params?: any) {
-  return service.delete(url, { params })
+export function del<T = any>(url: string, params?: any): Promise<T> {
+  return service.delete(url, { params }) as unknown as Promise<T>;
 }
-
 
 export default { post, get, put, del };

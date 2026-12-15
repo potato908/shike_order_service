@@ -26,7 +26,7 @@ public class MerchantShopServiceImpl implements MerchantShopService {
     @Override
     public ShopVO getMyShop() {
         Long merchantUserId = SecurityUtil.getUserId();
-        Shop shop = shopMapper.selectShopById(merchantUserId);
+        Shop shop = shopMapper.selectByMerchantUserId(merchantUserId);
         if (shop == null) {
             return null;
         }
@@ -39,7 +39,7 @@ public class MerchantShopServiceImpl implements MerchantShopService {
     @Transactional(rollbackFor = Exception.class)
     public void createShop(ShopDTO shopDTO) {
         Long merchantUserId = SecurityUtil.getUserId();
-        if (shopMapper.selectShopById(merchantUserId) != null) {
+        if (shopMapper.selectByMerchantUserId(merchantUserId) != null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "你已经有店铺了，不能重复开通");
         }
 
@@ -53,6 +53,7 @@ public class MerchantShopServiceImpl implements MerchantShopService {
         shop.setShopIntro(shopDTO.getShopIntro());
         shop.setBusinessStatus(0);      // 新店默认打烊
         shop.setShopStatus(1);
+        shop.setIsDeleted(0);
         shop.setCreateTime(LocalDateTime.now());
         shop.setUpdateTime(LocalDateTime.now());
 
@@ -65,7 +66,7 @@ public class MerchantShopServiceImpl implements MerchantShopService {
     @Transactional(rollbackFor = Exception.class)
     public void updateShop(ShopDTO shopDTO) {
         Long merchantUserId = SecurityUtil.getUserId();
-        Shop exist = shopMapper.selectShopById(merchantUserId);
+        Shop exist = shopMapper.selectByMerchantUserId(merchantUserId);
         if (exist == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "店铺不存在，请先开通");
         }
@@ -88,7 +89,7 @@ public class MerchantShopServiceImpl implements MerchantShopService {
     @Override
     public void updateBusinessStatus(Integer businessStatus) {
         Long merchantUserId = SecurityUtil.getUserId();
-        Shop exist = shopMapper.selectShopById(merchantUserId);
+        Shop exist = shopMapper.selectByMerchantUserId(merchantUserId);
         if (exist == null) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "店铺不存在，请先开通");
         }
