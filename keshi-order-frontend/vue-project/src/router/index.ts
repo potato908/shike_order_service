@@ -9,6 +9,11 @@ type Role = "USER" | "MERCHANT" | "ADMIN";
 import Dev from "@/views/dev.vue";
 import Login from "@/views/Login.vue";
 import Register from "@/views/Register.vue";
+// 用户端：店铺浏览 / 购物车 / 下单结算
+import ShopList from "@/views/shop/ShopList.vue";
+import ShopDetail from "@/views/shop/ShopDetail.vue";
+import Cart from "@/views/cart/Cart.vue";
+import Checkout from "@/views/order/Checkout.vue";
 // 用户端：订单管理
 import OrderList from "@/views/order/OrderList.vue";
 import OrderDetail from "@/views/order/OrderDetail.vue";
@@ -46,6 +51,27 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/register',
     component: Register
+  },
+  // ===== 用户端：店铺浏览 / 菜品 / 购物车 / 下单结算 =====
+  {
+    path: '/shop/list',
+    name: 'ShopList',
+    component: ShopList
+  },
+  {
+    path: '/shop/:id',
+    name: 'ShopDetail',
+    component: ShopDetail
+  },
+  {
+    path: '/cart',
+    name: 'Cart',
+    component: Cart
+  },
+  {
+    path: '/checkout/:shopId',
+    name: 'Checkout',
+    component: Checkout
   },
   // ===== 用户端：订单管理 =====
   {
@@ -175,7 +201,7 @@ router.beforeEach(async (to, from, next) => {
           ? '/admin'
           : userRoleList.includes('MERCHANT')
             ? '/merchant'
-            : '/order/list'
+            : '/shop/list'
         next(home);
         return;
       }

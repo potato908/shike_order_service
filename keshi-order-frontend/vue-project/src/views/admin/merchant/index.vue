@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
 import type { MerchantItem, PageResp } from '@/types/admin'
 import { pageMerchantApi, getMerchantDetailApi, updateMerchantStatusApi, addMerchantApi } from '@/api/admin/merchant'
 
@@ -22,6 +23,8 @@ const searchParams = ref({
 const detailVisible = ref(false)
 const addVisible = ref(false)
 const currentRow = ref<MerchantItem | null>(null)
+const addFormRef = ref<FormInstance>()
+const adding = ref(false)
 const addForm = ref({
   username: '',
   password: '',
@@ -34,6 +37,31 @@ const addForm = ref({
   deliveryFee: 0,
   shopIntro: ''
 })
+
+const addRules: FormRules = {
+  username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    {
+      pattern: /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{6,12}$/,
+      message: '密码必须包含大小写字母和数字，长度6-12位',
+      trigger: 'blur',
+    },
+  ],
+  shopName: [
+    { required: true, message: '请输入店铺名称', trigger: 'blur' },
+    { max: 100, message: '店铺名称不能超过100字', trigger: 'blur' },
+  ],
+  startDeliveryPrice: [
+    { required: true, message: '请输入起送价', trigger: ['blur', 'change'] },
+  ],
+  deliveryFee: [
+    { required: true, message: '请输入配送费', trigger: ['blur', 'change'] },
+  ],
+  shopIntro: [
+    { max: 500, message: '店铺简介不能超过500字', trigger: 'blur' },
+  ],
+}
 
 const loadList = async () => {
   loading.value = true
@@ -59,11 +87,47 @@ const toggleStatus = async (row: MerchantItem) => {
   loadList()
 }
 
+const openAdd = () => {
+  Object.assign(addForm.value, {
+    username: '',
+    password: '',
+    nickname: '',
+    phone: '',
+    avatar: '',
+    shopName: '',
+    shopAvatar: '',
+    startDeliveryPrice: 0,
+    deliveryFee: 0,
+    shopIntro: '',
+  })
+  addVisible.value = true
+  nextTick(() => addFormRef.value?.clearValidate())
+}
+
 const submitAdd = async () => {
-  await addMerchantApi(addForm.value)
-  ElMessage.success('新增成功')
-  addVisible.value = false
-  loadList()
+  if (!addFormRef.value) return
+  const valid = await addFormRef.value.validate().catch(() => false)
+  if (!valid) return
+  adding.value = true
+  try {
+    await addMerchantApi({
+      ...addForm.value,
+      username: addForm.value.username.trim(),
+      nickname: addForm.value.nickname.trim(),
+      phone: addForm.value.phone.trim(),
+      avatar: addForm.value.avatar.trim(),
+      shopName: addForm.value.shopName.trim(),
+      shopAvatar: addForm.value.shopAvatar.trim(),
+      shopIntro: addForm.value.shopIntro.trim(),
+    })
+    ElMessage.success('新增成功')
+    addVisible.value = false
+    loadList()
+  } catch {
+    // 拦截器已提示错误
+  } finally {
+    adding.value = false
+  }
 }
 
 onMounted(() => loadList())
@@ -79,7 +143,7 @@ onMounted(() => loadList())
           <el-option label="禁用" :value="0" />
         </el-select>
         <el-button type="primary" @click="loadList">查询</el-button>
-        <el-button type="success" @click="addVisible = true">新增商家</el-button>
+        <el-button type="success" @click="openAdd">新增商家</el-button>
       </div>
 
       <el-table v-loading="loading" :data="tableData" border style="width:100%;margin-top:10px">
@@ -223,18 +287,77 @@ onMounted(() => loadList())
       </el-descriptions>
     </el-dialog>
 
-    <el-dialog v-model="addVisible" title="新增商家">
-      <el-form :model="addForm" label-width="100px">
-        <el-form-item label="账号">
-          <el-input v-model="addForm.username" />
+    <el-dialog v-model="addVisible" title="新增商家" width="600px">
+      <el-form
+        ref="addFormRef"
+        :model="addForm"
+        :rules="addRules"
+        label-width="100px"
+      >
+        <div class="form-section-title">账号信息</div>
+        <el-form-item label="账号" prop="username">
+          <el-input v-model="addForm.username" maxlength="50" placeholder="商家登录账号，全局唯一" />
         </el-form-item>
-        <el-form-item label="密码">
-          <el-input v-model="addForm.password" type="password" />
+        <el-form-item label="密码" prop="password">
+          <el-input
+            v-model="addForm.password"
+            type="password"
+            show-password
+            maxlength="12"
+            placeholder="需包含大小写字母和数字，6-12位"
+          />
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="addForm.nickname" maxlength="50" placeholder="商家昵称（选填）" />
+        </el-form-item>
+        <el-form-item label="联系电话" prop="phone">
+          <el-input v-model="addForm.phone" maxlength="20" placeholder="联系电话（选填）" />
+        </el-form-item>
+        <el-form-item label="商家头像" prop="avatar">
+          <el-input v-model="addForm.avatar" maxlength="255" placeholder="图片 URL（选填）" />
+        </el-form-item>
+
+        <div class="form-section-title">店铺信息</div>
+        <el-form-item label="店铺名称" prop="shopName">
+          <el-input v-model="addForm.shopName" maxlength="100" placeholder="请输入店铺名称" />
+        </el-form-item>
+        <el-form-item label="店铺头像" prop="shopAvatar">
+          <el-input v-model="addForm.shopAvatar" maxlength="255" placeholder="图片 URL（选填）" />
+        </el-form-item>
+        <el-form-item label="起送价" prop="startDeliveryPrice">
+          <el-input-number
+            v-model="addForm.startDeliveryPrice"
+            :min="0"
+            :precision="2"
+            :step="1"
+            controls-position="right"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="配送费" prop="deliveryFee">
+          <el-input-number
+            v-model="addForm.deliveryFee"
+            :min="0"
+            :precision="2"
+            :step="1"
+            controls-position="right"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="店铺简介" prop="shopIntro">
+          <el-input
+            v-model="addForm.shopIntro"
+            type="textarea"
+            :rows="3"
+            maxlength="500"
+            show-word-limit
+            placeholder="店铺简介（选填）"
+          />
         </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="addVisible = false">取消</el-button>
-        <el-button type="primary" @click="submitAdd">提交</el-button>
+        <el-button type="primary" :loading="adding" @click="submitAdd">提交</el-button>
       </template>
     </el-dialog>
   </div>
@@ -265,5 +388,13 @@ onMounted(() => loadList())
   color: #b4501c;
   font-size: 12px;
   border-radius: 6px;
+}
+.form-section-title {
+  margin: 4px 0 14px;
+  padding-left: 8px;
+  border-left: 3px solid #f27022;
+  font-size: 14px;
+  font-weight: 600;
+  color: #d45010;
 }
 </style>
