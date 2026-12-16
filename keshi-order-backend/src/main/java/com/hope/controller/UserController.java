@@ -3,7 +3,6 @@ package com.hope.controller;
 import com.hope.common.result.Result;
 import com.hope.common.util.SecurityUtil;
 import com.hope.dto.AddressDTO;
-import com.hope.dto.AvatarDTO;
 import com.hope.dto.NicknameDTO;
 import com.hope.service.UserProfileService;
 import com.hope.vo.UserAddressVO;
@@ -42,15 +41,6 @@ public class UserController {
     public Result<UserProfileVO> updateNickname(@RequestBody @Valid NicknameDTO dto) {
         Long userId = SecurityUtil.getUserId();
         return Result.success(userProfileService.updateNickname(userId, dto.getNickname()));
-    }
-
-    /**
-     * 修改头像（选择预设头像或填写图片 URL）
-     */
-    @PutMapping("/profile/avatar")
-    public Result<UserProfileVO> updateAvatar(@RequestBody @Valid AvatarDTO dto) {
-        Long userId = SecurityUtil.getUserId();
-        return Result.success(userProfileService.updateAvatar(userId, dto.getAvatar()));
     }
 
     /**

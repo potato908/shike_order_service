@@ -6,11 +6,11 @@ import type { UploadRequestOptions } from 'element-plus'
 import AppShell from '@/components/AppShell.vue'
 import {
   getProfileApi,
-  updateAvatarApi,
   updateNicknameApi,
   uploadAvatarApi,
   type UserProfile,
 } from '@/api/user'
+import { resolveAvatarUrl } from '@/utils/avatar'
 import { useAuthStore } from '@/store/auth'
 
 const router = useRouter()
@@ -22,31 +22,6 @@ const profile = ref<UserProfile | null>(null)
 
 const nicknameDialog = ref(false)
 const nicknameInput = ref('')
-
-// 预设头像存的是约定 URL，展示时用内联 SVG 渲染，避免依赖外网图片
-function makeAvatarSvg(bg: string, face: string) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-    <rect width="96" height="96" rx="48" fill="${bg}"/>
-    <circle cx="48" cy="38" r="16" fill="${face}"/>
-    <ellipse cx="48" cy="82" rx="26" ry="20" fill="${face}"/>
-  </svg>`
-}
-
-const PRESET_STYLE: Record<string, [string, string]> = {
-  'preset-1': ['#ffd8c2', '#ff9c6e'],
-  'preset-2': ['#d3e6ff', '#69a8ff'],
-  'preset-3': ['#d9f2e0', '#4fbf7a'],
-  'preset-4': ['#f0dcff', '#a86ee0'],
-}
-
-const AVATAR_PRESETS = Object.keys(PRESET_STYLE).map(k => `https://avatar.shike.local/${k}`)
-
-function avatarSrc(value?: string | null) {
-  if (!value) return undefined
-  const style = PRESET_STYLE[value.split('/').pop() ?? '']
-  if (!style) return value
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(makeAvatarSvg(style[0], style[1]))}`
-}
 
 async function fetchProfile() {
   loading.value = true
@@ -87,21 +62,6 @@ async function saveNickname() {
     }
     nicknameDialog.value = false
     ElMessage.success('昵称修改成功')
-  } catch {
-    // 拦截器已提示
-  } finally {
-    saving.value = false
-  }
-}
-
-async function changeAvatar(url: string) {
-  saving.value = true
-  try {
-    profile.value = await updateAvatarApi(url)
-    if (profile.value) {
-      authStore.userInfo = { ...authStore.userInfo, ...profile.value } as any
-    }
-    ElMessage.success('头像修改成功')
   } catch {
     // 拦截器已提示
   } finally {
@@ -155,7 +115,7 @@ async function uploadAvatar(options: UploadRequestOptions) {
       <div class="card">
         <h3 class="card-title">基本资料</h3>
         <div class="profile-body">
-          <el-avatar :size="72" :src="avatarSrc(profile?.avatar)">
+          <el-avatar :size="72" :src="resolveAvatarUrl(profile?.avatar)">
             {{ (profile?.nickname || profile?.username || 'U').slice(0, 1) }}
           </el-avatar>
 
@@ -179,17 +139,11 @@ async function uploadAvatar(options: UploadRequestOptions) {
 
       <div class="card">
         <h3 class="card-title">更换头像</h3>
-        <p class="card-hint">可以选择一张预设头像，也可以上传自己的图片（JPG / PNG / GIF / WEBP，不超过 2MB）</p>
+        <p class="card-hint">支持 JPG / PNG / GIF / WEBP 格式，大小不超过 2MB</p>
         <div class="avatar-picker">
-          <div
-            v-for="url in AVATAR_PRESETS"
-            :key="url"
-            class="avatar-option"
-            :class="{ selected: profile?.avatar === url }"
-            @click="changeAvatar(url)"
-          >
-            <el-avatar :size="52" :src="avatarSrc(url)" />
-          </div>
+          <el-avatar :size="64" :src="resolveAvatarUrl(profile?.avatar)">
+            {{ (profile?.nickname || profile?.username || 'U').slice(0, 1) }}
+          </el-avatar>
 
           <el-upload
             class="avatar-uploader"
@@ -201,7 +155,7 @@ async function uploadAvatar(options: UploadRequestOptions) {
           >
             <div class="upload-tile">
               <span class="upload-plus">+</span>
-              <span class="upload-text">上传</span>
+              <span class="upload-text">上传头像</span>
             </div>
           </el-upload>
         </div>
@@ -339,22 +293,6 @@ async function uploadAvatar(options: UploadRequestOptions) {
 .upload-text {
   font-size: 11px;
   line-height: 1;
-}
-
-.avatar-option {
-  padding: 4px;
-  border: 2px solid transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-
-.avatar-option:hover {
-  border-color: #ffb08a;
-}
-
-.avatar-option.selected {
-  border-color: #ff7a45;
 }
 
 .entry-card {

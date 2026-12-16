@@ -62,17 +62,6 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     @Override
-    public UserProfileVO updateAvatar(Long userId, String avatar) {
-        User user = requireUser(userId);
-        if (userProfileMapper.updateAvatar(userId, avatar) <= 0) {
-            throw new BusinessException(ResultCode.FAIL.getCode(), "头像修改失败");
-        }
-        // 换成预设头像后，之前上传的图片文件不再使用，顺手清理
-        deleteUploadedAvatarQuietly(user.getAvatar());
-        return getProfile(userId);
-    }
-
-    @Override
     public UserProfileVO uploadAvatar(Long userId, MultipartFile file) {
         User user = requireUser(userId);
         if (file == null || file.isEmpty()) {
@@ -151,7 +140,7 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     /**
-     * 删除用户此前上传的头像文件（仅处理本系统上传的相对路径，预设头像不受影响）
+     * 删除用户此前上传的头像文件（仅处理本系统上传的相对路径）
      */
     private void deleteUploadedAvatarQuietly(String avatar) {
         if (avatar == null || !avatar.startsWith(AVATAR_URL_PREFIX)) {
