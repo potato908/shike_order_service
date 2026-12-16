@@ -73,7 +73,7 @@ service.interceptors.response.use(
 
 // 响应拦截器已经把 Result.data 取出来了，这里用泛型把返回值标成 T，
 // 否则调用方拿到的是 AxiosResponse 类型，type-check 会全部报错。
-export function post<T = any>(url: string, data: Record<string, any> = {}): Promise<T> {
+export function post<T = any>(url: string, data: Record<string, any> | FormData = {}): Promise<T> {
   return service.post(url, data) as unknown as Promise<T>;
 }
 
