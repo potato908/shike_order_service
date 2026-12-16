@@ -10,7 +10,9 @@ import com.hope.vo.UserAddressVO;
 import com.hope.vo.UserProfileVO;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -43,12 +45,21 @@ public class UserController {
     }
 
     /**
-     * 修改头像
+     * 修改头像（选择预设头像或填写图片 URL）
      */
     @PutMapping("/profile/avatar")
     public Result<UserProfileVO> updateAvatar(@RequestBody @Valid AvatarDTO dto) {
         Long userId = SecurityUtil.getUserId();
         return Result.success(userProfileService.updateAvatar(userId, dto.getAvatar()));
+    }
+
+    /**
+     * 上传自定义头像（multipart/form-data，表单字段名 file）
+     */
+    @PostMapping(value = "/profile/avatar/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<UserProfileVO> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        Long userId = SecurityUtil.getUserId();
+        return Result.success(userProfileService.uploadAvatar(userId, file));
     }
 
     /**

@@ -2,11 +2,13 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import type { UploadRequestOptions } from 'element-plus'
 import AppShell from '@/components/AppShell.vue'
 import {
   getProfileApi,
   updateAvatarApi,
   updateNicknameApi,
+  uploadAvatarApi,
   type UserProfile,
 } from '@/api/user'
 import { useAuthStore } from '@/store/auth'
@@ -106,6 +108,40 @@ async function changeAvatar(url: string) {
     saving.value = false
   }
 }
+
+// ===== 自定义头像上传 =====
+const AVATAR_ACCEPT = '.jpg,.jpeg,.png,.gif,.webp'
+const AVATAR_MAX_SIZE = 2 * 1024 * 1024
+const AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+
+function beforeAvatarUpload(file: File) {
+  if (!AVATAR_MIME_TYPES.includes(file.type)) {
+    ElMessage.warning('仅支持 JPG / PNG / GIF / WEBP 格式的图片')
+    return false
+  }
+  if (file.size > AVATAR_MAX_SIZE) {
+    ElMessage.warning('头像图片不能超过 2MB')
+    return false
+  }
+  return true
+}
+
+async function uploadAvatar(options: UploadRequestOptions) {
+  saving.value = true
+  try {
+    const res = await uploadAvatarApi(options.file)
+    profile.value = res
+    if (res) {
+      authStore.userInfo = { ...authStore.userInfo, ...res } as any
+    }
+    options.onSuccess?.(res)
+    ElMessage.success('头像上传成功')
+  } catch (error) {
+    options.onError?.(error as any)
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -143,7 +179,7 @@ async function changeAvatar(url: string) {
 
       <div class="card">
         <h3 class="card-title">更换头像</h3>
-        <p class="card-hint">点击下方头像即可更换，也可以选择一张预设头像</p>
+        <p class="card-hint">可以选择一张预设头像，也可以上传自己的图片（JPG / PNG / GIF / WEBP，不超过 2MB）</p>
         <div class="avatar-picker">
           <div
             v-for="url in AVATAR_PRESETS"
@@ -154,6 +190,20 @@ async function changeAvatar(url: string) {
           >
             <el-avatar :size="52" :src="avatarSrc(url)" />
           </div>
+
+          <el-upload
+            class="avatar-uploader"
+            :show-file-list="false"
+            :accept="AVATAR_ACCEPT"
+            :disabled="saving"
+            :before-upload="beforeAvatarUpload"
+            :http-request="uploadAvatar"
+          >
+            <div class="upload-tile">
+              <span class="upload-plus">+</span>
+              <span class="upload-text">上传</span>
+            </div>
+          </el-upload>
         </div>
       </div>
 
@@ -252,7 +302,43 @@ async function changeAvatar(url: string) {
 
 .avatar-picker {
   display: flex;
+  align-items: center;
   gap: 14px;
+}
+
+.avatar-uploader {
+  display: inline-block;
+}
+
+.upload-tile {
+  box-sizing: border-box;
+  width: 64px;
+  height: 64px;
+  border: 2px dashed #dcdfe6;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #909399;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+
+.upload-tile:hover {
+  border-color: #ff7a45;
+  color: #ff7a45;
+}
+
+.upload-plus {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.upload-text {
+  font-size: 11px;
+  line-height: 1;
 }
 
 .avatar-option {
