@@ -32,7 +32,7 @@ const nickname = computed(() => authStore.userInfo?.nickname || authStore.userIn
 const avatarUrl = computed(() => resolveAvatarUrl(authStore.userInfo?.avatar))
 
 // 刷新页面后 store 是空的，这里补一次资料拉取，保证右上角昵称/头像正确
-watch(() => route.path, refreshCartCount)
+// watch(() => route.path, refreshCartCount)
 
 onMounted(async () => {
   cartStore.refreshCount()
