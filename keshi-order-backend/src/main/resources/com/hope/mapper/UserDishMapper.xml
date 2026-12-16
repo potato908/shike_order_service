@@ -30,6 +30,50 @@
         AND is_deleted = 0
     </select>
 
+    <!-- 用户端菜品列表：只展示已上架、未删除的菜品 -->
+    <select id="selectBrowseList" resultType="com.hope.vo.DishBrowseVO">
+        SELECT d.id,
+               d.shop_id       AS shopId,
+               d.category_id   AS categoryId,
+               c.category_name AS categoryName,
+               d.dish_name     AS dishName,
+               d.dish_img      AS dishImg,
+               d.price,
+               d.stock,
+               d.dish_desc     AS dishDesc,
+               d.is_sale       AS isSale
+        FROM dish d
+        LEFT JOIN dish_category c ON c.id = d.category_id AND c.is_deleted = 0
+        WHERE d.shop_id = #{shopId}
+          AND d.is_deleted = 0
+          AND d.is_sale = 1
+        <if test="categoryId != null">
+            AND d.category_id = #{categoryId}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND d.dish_name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY c.sort ASC, d.category_id ASC, d.create_time DESC, d.id DESC
+    </select>
+
+    <select id="selectBrowseDetail" resultType="com.hope.vo.DishBrowseVO">
+        SELECT d.id,
+               d.shop_id       AS shopId,
+               d.category_id   AS categoryId,
+               c.category_name AS categoryName,
+               d.dish_name     AS dishName,
+               d.dish_img      AS dishImg,
+               d.price,
+               d.stock,
+               d.dish_desc     AS dishDesc,
+               d.is_sale       AS isSale
+        FROM dish d
+        LEFT JOIN dish_category c ON c.id = d.category_id AND c.is_deleted = 0
+        WHERE d.id = #{id}
+          AND d.is_deleted = 0
+          AND d.is_sale = 1
+    </select>
+
     <!-- 带条件扣减，库存不足时影响行数为 0，避免超卖 -->
     <update id="deductStock">
         UPDATE dish SET stock = stock - #{num}

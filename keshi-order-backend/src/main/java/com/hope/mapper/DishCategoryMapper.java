@@ -12,6 +12,9 @@ public interface DishCategoryMapper {
 
     List<DishCategoryVO> selectListByShopId(@Param("shopId") Long shopId);
 
+    /** 用户端分类列表：dishCount 只统计已上架的菜品 */
+    List<DishCategoryVO> selectOnSaleListByShopId(@Param("shopId") Long shopId);
+
     DishCategory selectById(@Param("id") Long id);
 
     int countByShopIdAndName(@Param("shopId") Long shopId,

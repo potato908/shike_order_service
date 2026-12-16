@@ -3,6 +3,7 @@ package com.hope.service.impl;
 import com.hope.common.exception.BusinessException;
 import com.hope.common.result.ResultCode;
 import com.hope.common.util.SnowflakeUtil;
+import com.hope.config.FileUploadConfig;
 import com.hope.domain.User;
 import com.hope.domain.UserAddress;
 import com.hope.dto.AddressDTO;
@@ -12,14 +13,27 @@ import com.hope.service.UserProfileService;
 import com.hope.vo.UserAddressVO;
 import com.hope.vo.UserProfileVO;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @Service
 public class UserProfileServiceImpl implements UserProfileService {
+
+    /** 头像图片最大 2MB */
+    private static final long MAX_AVATAR_SIZE = 2L * 1024 * 1024;
+
+    /** 自定义头像的访问前缀，与 FileUploadConfig 中的映射保持一致 */
+    private static final String AVATAR_URL_PREFIX = "/api/files/avatar/";
 
     @Resource
     private UserProfileMapper userProfileMapper;
@@ -29,6 +43,9 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     @Resource
     private SnowflakeUtil snowflakeUtil;
+
+    @Resource
+    private FileUploadConfig fileUploadConfig;
 
     @Override
     public UserProfileVO getProfile(Long userId) {
@@ -45,12 +62,108 @@ public class UserProfileServiceImpl implements UserProfileService {
     }
 
     @Override
-    public UserProfileVO updateAvatar(Long userId, String avatar) {
-        requireUser(userId);
-        if (userProfileMapper.updateAvatar(userId, avatar) <= 0) {
+    public UserProfileVO uploadAvatar(Long userId, MultipartFile file) {
+        User user = requireUser(userId);
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "请选择要上传的头像图片");
+        }
+        if (file.getSize() > MAX_AVATAR_SIZE) {
+            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "头像图片不能超过 2MB");
+        }
+
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (IOException e) {
+            log.warn("读取上传头像失败", e);
+            throw new BusinessException(ResultCode.FAIL.getCode(), "头像图片读取失败，请重试");
+        }
+
+        // 只信任文件头，不信任客户端传来的文件名和 Content-Type
+        String extension = detectImageExtension(content);
+        if (extension == null) {
+            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "仅支持 JPG / PNG / GIF / WEBP 格式的图片");
+        }
+
+        String fileName = snowflakeUtil.nextId() + "." + extension;
+        Path avatarDir = fileUploadConfig.getAvatarDir();
+        Path target = avatarDir.resolve(fileName).normalize();
+        if (!target.startsWith(avatarDir)) {
+            throw new BusinessException(ResultCode.PARAM_ERROR.getCode(), "文件保存路径不合法");
+        }
+
+        try {
+            Files.write(target, content, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        } catch (IOException e) {
+            log.error("保存头像文件失败：{}", target, e);
+            throw new BusinessException(ResultCode.FAIL.getCode(), "头像图片保存失败，请重试");
+        }
+
+        String avatarUrl = AVATAR_URL_PREFIX + fileName;
+        if (userProfileMapper.updateAvatar(userId, avatarUrl) <= 0) {
+            deleteQuietly(target);
             throw new BusinessException(ResultCode.FAIL.getCode(), "头像修改失败");
         }
+
+        deleteUploadedAvatarQuietly(user.getAvatar());
         return getProfile(userId);
+    }
+
+    /**
+     * 通过文件头魔数识别图片格式，返回扩展名；不是受支持的图片返回 null
+     */
+    private String detectImageExtension(byte[] content) {
+        if (content.length >= 3
+                && (content[0] & 0xFF) == 0xFF
+                && (content[1] & 0xFF) == 0xD8
+                && (content[2] & 0xFF) == 0xFF) {
+            return "jpg";
+        }
+        if (content.length >= 8
+                && (content[0] & 0xFF) == 0x89
+                && content[1] == 'P' && content[2] == 'N' && content[3] == 'G'
+                && (content[4] & 0xFF) == 0x0D && (content[5] & 0xFF) == 0x0A
+                && (content[6] & 0xFF) == 0x1A && (content[7] & 0xFF) == 0x0A) {
+            return "png";
+        }
+        if (content.length >= 6
+                && content[0] == 'G' && content[1] == 'I' && content[2] == 'F' && content[3] == '8'
+                && (content[4] == '7' || content[4] == '9') && content[5] == 'a') {
+            return "gif";
+        }
+        if (content.length >= 12
+                && content[0] == 'R' && content[1] == 'I' && content[2] == 'F' && content[3] == 'F'
+                && content[8] == 'W' && content[9] == 'E' && content[10] == 'B' && content[11] == 'P') {
+            return "webp";
+        }
+        return null;
+    }
+
+    /**
+     * 删除用户此前上传的头像文件（仅处理本系统上传的相对路径）
+     */
+    private void deleteUploadedAvatarQuietly(String avatar) {
+        if (avatar == null || !avatar.startsWith(AVATAR_URL_PREFIX)) {
+            return;
+        }
+        String fileName = avatar.substring(AVATAR_URL_PREFIX.length());
+        if (fileName.isEmpty() || fileName.contains("/") || fileName.contains("\\")) {
+            return;
+        }
+        Path avatarDir = fileUploadConfig.getAvatarDir();
+        Path old = avatarDir.resolve(fileName).normalize();
+        if (!old.startsWith(avatarDir)) {
+            return;
+        }
+        deleteQuietly(old);
+    }
+
+    private void deleteQuietly(Path path) {
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.warn("删除头像文件失败：{}", path, e);
+        }
     }
 
     @Override

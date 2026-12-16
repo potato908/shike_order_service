@@ -34,9 +34,12 @@ export const getProfileApi = () =>
 export const updateNicknameApi = (nickname: string) =>
   request.put('/user/profile/nickname', { nickname }) as unknown as Promise<UserProfile>;
 
-/** 修改头像 */
-export const updateAvatarApi = (avatar: string) =>
-  request.put('/user/profile/avatar', { avatar }) as unknown as Promise<UserProfile>;
+/** 上传自定义头像 */
+export const uploadAvatarApi = (file: File) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return request.post('/user/profile/avatar/upload', formData) as unknown as Promise<UserProfile>;
+};
 
 /** 收货地址列表（默认地址在最前） */
 export const listAddressApi = () =>

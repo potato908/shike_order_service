@@ -1,6 +1,7 @@
 package com.hope.mapper;
 
 import com.hope.domain.Dish;
+import com.hope.vo.DishBrowseVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -14,6 +15,14 @@ import java.util.List;
 public interface UserDishMapper {
 
     List<Dish> selectByIds(@Param("ids") List<Long> ids);
+
+    /** 用户端菜品列表：只查已上架、未删除的菜品 */
+    List<DishBrowseVO> selectBrowseList(@Param("shopId") Long shopId,
+                                        @Param("categoryId") Long categoryId,
+                                        @Param("keyword") String keyword);
+
+    /** 用户端菜品详情：已下架 / 已删除返回 null */
+    DishBrowseVO selectBrowseDetail(@Param("id") Long id);
 
     /** 扣减库存：库存不足时影响行数为 0 */
     int deductStock(@Param("dishId") Long dishId, @Param("num") Integer num);
