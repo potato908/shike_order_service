@@ -56,58 +56,69 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/shop/list',
     name: 'ShopList',
-    component: ShopList
+    component: ShopList,
+    meta: { role : ['USER'] }
   },
   {
     path: '/shop/:id',
     name: 'ShopDetail',
-    component: ShopDetail
+    component: ShopDetail,
+    meta: { role : ['USER'] }
   },
   {
     path: '/cart',
     name: 'Cart',
-    component: Cart
+    component: Cart,
+    meta: { role : ['USER'] }
   },
   {
     path: '/checkout/:shopId',
     name: 'Checkout',
-    component: Checkout
+    component: Checkout,
+    meta: { role : ['USER'] }
   },
   // ===== 用户端：订单管理 =====
   {
     path: '/order/list',
     name: 'OrderList',
-    component: OrderList
+    component: OrderList,
+    meta: { role : ['USER'] }
   },
   {
     path: '/order/:id',
     name: 'OrderDetail',
-    component: OrderDetail
+    component: OrderDetail,
+    meta: { role : ['USER'] }
   },
   // ===== 用户端：个人中心 =====
   {
     path: '/user',
-    redirect: '/user/profile'
+    redirect: '/user/profile',
+    meta: { role : ['USER'] }
   },
   {
     path: '/user/profile',
     name: 'UserProfile',
-    component: UserProfile
+    component: UserProfile,
+    meta: { role : ['USER'] }
   },
   {
     path: '/user/address',
     name: 'AddressList',
-    component: AddressList
+    component: AddressList,
+    meta: { role : ['USER'] }
   },
   {
     path: '/user/address/new',
     name: 'AddressCreate',
-    component: AddressEdit
+    component: AddressEdit,
+    meta: { role : ['USER'] }
   },
   {
     path: '/user/address/:id',
     name: 'AddressEdit',
-    component: AddressEdit
+    component: AddressEdit,
+    meta: { role : ['USER'] }
   },
   // 商家端
   {
@@ -171,12 +182,16 @@ router.beforeEach(async (to, from, next) => {
     return;
   }
 
-  let token: string | null = null;
   try {
     const authStore = useAuthStore();
-    token = authStore.token;
+    let token: string | null = authStore.token;
+    // store 没有，再去 localStorage 拿并且回填
     if (!token) {
-      token = localStorage.getItem("token");
+      const localToken = localStorage.getItem("token");
+      if (localToken) {
+        token = localToken;
+        authStore.token = localToken;
+      }
     }
 
     if (!token) {
@@ -185,16 +200,18 @@ router.beforeEach(async (to, from, next) => {
       return;
     }
 
+    // 没有用户信息，拉取（里面会带上token请求后端）
     if (!authStore.userInfo.id) {
       console.log('开始拉取用户信息')
       await authStore.fetchUserInfo();
       console.log('拉取用户信息完成')
     }
 
+    // ========== 角色校验 ==========
     const needRoles = to.meta.role as Role[] | undefined;
     if (needRoles) {
       const userRoleList = authStore.userInfo.roleCodeList;
-      const hasPermission = needRoles.some((r) => userRoleList.includes(r));
+      const hasPermission = needRoles.some(r => userRoleList.includes(r));
       if (!hasPermission) {
         console.log('角色不匹配，跳回角色首页')
         const home = userRoleList.includes('ADMIN')
@@ -206,18 +223,16 @@ router.beforeEach(async (to, from, next) => {
         return;
       }
     }
+
     console.log('放行', to.path)
+    next();
   } catch (err) {
     console.error('守卫异常', err)
     localStorage.removeItem("token");
     next("/login");
     return;
   }
-
-  next();
-});
-
-
+})
 
 
 export default router

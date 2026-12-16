@@ -33,7 +33,14 @@ export const useAuthStore = defineStore('auth', {
     // 登出
     logout() {
       this.token = '';
-      this.userInfo = {} as UserInfo;
+      this.userInfo = {
+        id: 0,
+        username: '',
+        nickname: '',
+        phone: '',
+        avatar: '',
+        roleCodeList: []
+      };
       localStorage.removeItem('token')
     }
   }
