@@ -34,10 +34,6 @@ export const getProfileApi = () =>
 export const updateNicknameApi = (nickname: string) =>
   request.put('/user/profile/nickname', { nickname }) as unknown as Promise<UserProfile>;
 
-/** 修改头像 */
-export const updateAvatarApi = (avatar: string) =>
-  request.put('/user/profile/avatar', { avatar }) as unknown as Promise<UserProfile>;
-
 /** 上传自定义头像 */
 export const uploadAvatarApi = (file: File) => {
   const formData = new FormData();

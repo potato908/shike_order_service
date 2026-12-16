@@ -16,8 +16,6 @@ public interface UserProfileService {
 
     UserProfileVO updateNickname(Long userId, String nickname);
 
-    UserProfileVO updateAvatar(Long userId, String avatar);
-
     /**
      * 上传自定义头像，保存图片并更新用户头像
      */
