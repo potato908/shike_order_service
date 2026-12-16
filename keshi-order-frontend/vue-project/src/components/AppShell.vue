@@ -1,14 +1,30 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
+import { useCartStore } from '@/store/cart'
 import { getProfileApi } from '@/api/user'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const cartStore = useCartStore()
 
-const activeMenu = computed(() => (route.path.startsWith('/user') ? '/user/profile' : '/order/list'))
+const navItems = [
+  { path: '/shop/list', label: '店铺' },
+  { path: '/cart', label: '购物车' },
+  { path: '/order/list', label: '我的订单' },
+  { path: '/user/profile', label: '个人中心' },
+]
+
+const activeMenu = computed(() => {
+  const p = route.path
+  if (p.startsWith('/shop')) return '/shop/list'
+  if (p.startsWith('/cart') || p.startsWith('/checkout')) return '/cart'
+  if (p.startsWith('/order')) return '/order/list'
+  if (p.startsWith('/user')) return '/user/profile'
+  return ''
+})
 
 const nickname = computed(() => authStore.userInfo?.nickname || authStore.userInfo?.username || '用户')
 
@@ -34,6 +50,7 @@ const avatarUrl = computed(() => {
 
 // 刷新页面后 store 是空的，这里补一次资料拉取，保证右上角昵称/头像正确
 onMounted(async () => {
+  cartStore.refreshCount()
   if (authStore.userInfo?.nickname) return
   try {
     const profile = await getProfileApi()
@@ -45,12 +62,21 @@ onMounted(async () => {
   }
 })
 
+// 切换页面时同步购物车角标（如结算完成、从其他页面返回）
+watch(
+  () => route.path,
+  () => {
+    cartStore.refreshCount()
+  },
+)
+
 function go(target: string) {
   router.push(target)
 }
 
 function handleLogout() {
   authStore.logout()
+  cartStore.setCount(0)
   router.push('/login')
 }
 </script>
@@ -58,26 +84,37 @@ function handleLogout() {
 <template>
   <div class="app-shell">
     <header class="app-header">
-      <div class="brand" @click="go('/order/list')">
+      <div class="brand" @click="go('/shop/list')">
         <span class="brand-dot"></span>
         <span class="brand-name">食刻外卖</span>
       </div>
 
       <nav class="app-nav">
-        <button
-          class="nav-item"
-          :class="{ active: activeMenu === '/order/list' }"
-          @click="go('/order/list')"
-        >
-          我的订单
-        </button>
-        <button
-          class="nav-item"
-          :class="{ active: activeMenu === '/user/profile' }"
-          @click="go('/user/profile')"
-        >
-          个人中心
-        </button>
+        <template v-for="item in navItems" :key="item.path">
+          <el-badge
+            v-if="item.path === '/cart'"
+            :value="cartStore.count"
+            :max="99"
+            :hidden="cartStore.count === 0"
+            class="nav-badge"
+          >
+            <button
+              class="nav-item"
+              :class="{ active: activeMenu === item.path }"
+              @click="go(item.path)"
+            >
+              {{ item.label }}
+            </button>
+          </el-badge>
+          <button
+            v-else
+            class="nav-item"
+            :class="{ active: activeMenu === item.path }"
+            @click="go(item.path)"
+          >
+            {{ item.label }}
+          </button>
+        </template>
       </nav>
 
       <div class="app-user">
@@ -97,18 +134,31 @@ function handleLogout() {
 
 <style scoped>
 .app-shell {
+  /* 统一暖橙主题色，贴合登录页视觉 */
+  --el-color-primary: #f27022;
+  --el-color-primary-light-3: #f69252;
+  --el-color-primary-light-5: #fab27f;
+  --el-color-primary-light-7: #fcd0ad;
+  --el-color-primary-light-8: #fde0c9;
+  --el-color-primary-light-9: #fef0e4;
+  --el-color-primary-dark-2: #d45010;
   min-height: 100vh;
-  background: #f5f6f8;
+  background:
+    linear-gradient(180deg, rgba(255, 247, 240, 0.88), rgba(255, 243, 232, 0.94)),
+    url('@/assets/login-bg.png') center / cover no-repeat fixed;
+  color: #4a2a18;
 }
 
 .app-header {
   display: flex;
   align-items: center;
   gap: 32px;
-  height: 60px;
+  height: 64px;
   padding: 0 32px;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
+  background: rgba(255, 255, 255, 0.82);
+  border-bottom: 1px solid rgba(242, 112, 34, 0.16);
+  box-shadow: 0 4px 18px rgba(212, 80, 16, 0.06);
+  backdrop-filter: blur(8px);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -125,40 +175,53 @@ function handleLogout() {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #ff7a45;
+  background: #f27022;
 }
 
 .brand-name {
-  font-size: 17px;
-  font-weight: 600;
-  color: #303133;
+  font-size: 18px;
+  font-weight: 700;
+  color: #d45010;
+  letter-spacing: 1px;
 }
 
 .app-nav {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   flex: 1;
 }
 
 .nav-item {
-  padding: 6px 16px;
+  padding: 7px 16px;
   border: none;
   background: transparent;
-  border-radius: 6px;
+  border-radius: 999px;
   font-size: 14px;
-  color: #606266;
+  color: #7c4224;
   cursor: pointer;
+  transition: all 0.2s;
 }
 
 .nav-item:hover {
-  color: #ff7a45;
-  background: #fff5f0;
+  color: #d45010;
+  background: rgba(242, 112, 34, 0.1);
 }
 
 .nav-item.active {
-  color: #ff7a45;
-  background: #fff0e8;
+  color: #fff;
+  background: linear-gradient(135deg, #f27022, #ff9150);
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(242, 112, 34, 0.28);
+}
+
+.nav-badge {
+  display: inline-flex;
+}
+
+.nav-badge :deep(.el-badge__content) {
+  background-color: #f27022;
+  border: none;
 }
 
 .app-user {
@@ -167,9 +230,15 @@ function handleLogout() {
   gap: 8px;
 }
 
+.app-user :deep(.el-avatar) {
+  background: #ffd8c2;
+  color: #d45010;
+  font-weight: 600;
+}
+
 .app-user-name {
   font-size: 14px;
-  color: #303133;
+  color: #5c331d;
   max-width: 12em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,8 +246,28 @@ function handleLogout() {
 }
 
 .app-main {
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 26px 18px 56px;
+}
+
+@media (max-width: 720px) {
+  .app-header {
+    gap: 12px;
+    padding: 0 14px;
+  }
+
+  .app-nav {
+    gap: 2px;
+  }
+
+  .nav-item {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+
+  .app-user-name {
+    display: none;
+  }
 }
 </style>

@@ -56,7 +56,7 @@ const rules: FormRules = {
 const redirectByRole = (roleCodeList: string[]) => {
   if (roleCodeList.includes('ADMIN')) return '/admin';
   if (roleCodeList.includes('MERCHANT')) return '/merchant';
-  return '/user';
+  return '/shop/list';
 }
 
 // 提交登录
