@@ -1,0 +1,5 @@
+四组参数在同一 180 帧序列上各跑一遍，每组都重新构造帧源以保证从头开始。有 GT 轨先用 IoU=0.5 做贪心一对一匹配，跨帧累计 TP/FP/FN，再算 P、R、F1 与时序指标，所有 rate 都是先累计再相除，不对分段 rate 求平均。
+tp, fp, fn, _ = match_detections(gt, faces, 0.5)
+P = tp / (tp + fp);  R = tp / (tp + fn)
+F1 = 2 * P * R / (P + R)
+Q = 0.4*F1 + 0.3*detection_rate + 0.3*(1 - min(jitter/40, 1))

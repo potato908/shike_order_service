@@ -1,16 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 import { getProfileApi } from '@/api/user'
+import { cartCountApi } from '@/api/cart'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
-const activeMenu = computed(() => (route.path.startsWith('/user') ? '/user/profile' : '/order/list'))
+const activeMenu = computed(() => {
+  if (route.path.startsWith('/cart')) return '/cart'
+  return route.path.startsWith('/user') ? '/user/profile' : '/order/list'
+})
 
 const nickname = computed(() => authStore.userInfo?.nickname || authStore.userInfo?.username || '用户')
+const cartCount = ref(0)
+
+async function refreshCartCount() {
+  try {
+    cartCount.value = Number(await cartCountApi()) || 0
+  } catch {
+    cartCount.value = 0
+  }
+}
 
 const PRESET_STYLE: Record<string, [string, string]> = {
   'preset-1': ['#ffd8c2', '#ff9c6e'],
@@ -33,7 +46,10 @@ const avatarUrl = computed(() => {
 })
 
 // 刷新页面后 store 是空的，这里补一次资料拉取，保证右上角昵称/头像正确
+watch(() => route.path, refreshCartCount)
+
 onMounted(async () => {
+  refreshCartCount()
   if (authStore.userInfo?.nickname) return
   try {
     const profile = await getProfileApi()
@@ -64,6 +80,14 @@ function handleLogout() {
       </div>
 
       <nav class="app-nav">
+        <button
+          class="nav-item"
+          :class="{ active: activeMenu === '/cart' }"
+          @click="go('/cart')"
+        >
+          购物车
+          <span v-if="cartCount > 0" class="cart-badge">{{ cartCount > 99 ? '99+' : cartCount }}</span>
+        </button>
         <button
           class="nav-item"
           :class="{ active: activeMenu === '/order/list' }"
@@ -153,6 +177,21 @@ function handleLogout() {
 .nav-item:hover {
   color: #ff7a45;
   background: #fff5f0;
+}
+
+.cart-badge {
+  display: inline-block;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 4px;
+  line-height: 16px;
+  border-radius: 8px;
+  background: #ff5722;
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+  vertical-align: 1px;
 }
 
 .nav-item.active {

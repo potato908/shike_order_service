@@ -9,6 +9,8 @@ type Role = "USER" | "MERCHANT" | "ADMIN";
 import Dev from "@/views/dev.vue";
 import Login from "@/views/Login.vue";
 import Register from "@/views/Register.vue";
+// 用户端：购物车
+import Cart from "@/views/cart/Cart.vue";
 // 用户端：订单管理
 import OrderList from "@/views/order/OrderList.vue";
 import OrderDetail from "@/views/order/OrderDetail.vue";
@@ -21,6 +23,7 @@ import AdminLayout from "@/views/admin/AdminLayout.vue";
 import AdminUser from '@/views/admin/user/index.vue';
 import AdminMerchant from '@/views/admin/merchant/index.vue';
 import AdminShop from '@/views/admin/shop/index.vue';
+import AdminOrder from '@/views/admin/order/index.vue';
 
 // 白名单路径
 const routes: RouteRecordRaw[] = [
@@ -39,6 +42,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/register',
     component: Register
+  },
+  // ===== 用户端：购物车 =====
+  {
+    path: '/cart',
+    name: 'Cart',
+    component: Cart
   },
   // ===== 用户端：订单管理 =====
   {
@@ -99,6 +108,12 @@ const routes: RouteRecordRaw[] = [
         path: 'shop',
         name: 'AdminShop',
         component: AdminShop,
+        meta: { role: ['ADMIN'] }
+      },
+      {
+        path: 'order',
+        name: 'AdminOrder',
+        component: AdminOrder,
         meta: { role: ['ADMIN'] }
       }
     ]
