@@ -33,6 +33,7 @@ import AdminLayout from "@/views/admin/AdminLayout.vue";
 import AdminUser from '@/views/admin/user/index.vue';
 import AdminMerchant from '@/views/admin/merchant/index.vue';
 import AdminShop from '@/views/admin/shop/index.vue';
+import AdminOrder from '@/views/admin/order/index.vue';
 
 // 白名单路径
 const routes: RouteRecordRaw[] = [
@@ -145,6 +146,12 @@ const routes: RouteRecordRaw[] = [
         path: 'shop',
         name: 'AdminShop',
         component: AdminShop,
+        meta: { role: ['ADMIN'] }
+      },
+      {
+        path: 'order',
+        name: 'AdminOrder',
+        component: AdminOrder,
         meta: { role: ['ADMIN'] }
       }
     ]

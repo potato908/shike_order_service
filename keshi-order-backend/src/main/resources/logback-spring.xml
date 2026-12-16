@@ -21,7 +21,7 @@
     </appender>
 
     <!-- 开发环境：仅控制台 -->
-    <springProfile name="dev1">
+    <springProfile name="devl">
         <root level="info">
             <appender-ref ref="CONSOLE"/>
         </root>

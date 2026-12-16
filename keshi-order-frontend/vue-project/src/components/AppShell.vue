@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/store/auth'
 import { useCartStore } from '@/store/cart'
 import { getProfileApi } from '@/api/user'
+import { resolveAvatarUrl } from '@/utils/avatar'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,27 +29,11 @@ const activeMenu = computed(() => {
 
 const nickname = computed(() => authStore.userInfo?.nickname || authStore.userInfo?.username || '用户')
 
-const PRESET_STYLE: Record<string, [string, string]> = {
-  'preset-1': ['#ffd8c2', '#ff9c6e'],
-  'preset-2': ['#d3e6ff', '#69a8ff'],
-  'preset-3': ['#d9f2e0', '#4fbf7a'],
-  'preset-4': ['#f0dcff', '#a86ee0'],
-}
-
-const avatarUrl = computed(() => {
-  const raw = authStore.userInfo?.avatar
-  if (!raw) return undefined
-  const style = PRESET_STYLE[raw.split('/').pop() ?? '']
-  if (!style) return raw
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-    <rect width="96" height="96" rx="48" fill="${style[0]}"/>
-    <circle cx="48" cy="38" r="16" fill="${style[1]}"/>
-    <ellipse cx="48" cy="82" rx="26" ry="20" fill="${style[1]}"/>
-  </svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-})
+const avatarUrl = computed(() => resolveAvatarUrl(authStore.userInfo?.avatar))
 
 // 刷新页面后 store 是空的，这里补一次资料拉取，保证右上角昵称/头像正确
+// watch(() => route.path, refreshCartCount)
+
 onMounted(async () => {
   cartStore.refreshCount()
   if (authStore.userInfo?.nickname) return

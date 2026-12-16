@@ -28,6 +28,7 @@ export interface MerchantItem {
   shopStatus: 0 | 1     // 店铺状态
   lastLoginTime: string   // 商家最后成功登录的时间
   createTime: string    // 商家账号的创建时间
+  shopIntro?: string    // 店铺简介（详情弹窗使用）
 }
 
 export interface ShopItem {

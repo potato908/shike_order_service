@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
-import { Shop, User, House } from '@element-plus/icons-vue'
+import { Shop, User, House, Tickets } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/store/auth'
 
 const router = useRouter()
@@ -24,6 +24,10 @@ const logout = () => {
         active-text-color="#ffffff"
         router
       >
+        <el-menu-item index="/admin/order">
+          <el-icon><Tickets /></el-icon>
+          <span>订单查询</span>
+        </el-menu-item>
         <el-menu-item index="/admin/user">
           <el-icon><User /></el-icon>
           <span>普通用户管理</span>
