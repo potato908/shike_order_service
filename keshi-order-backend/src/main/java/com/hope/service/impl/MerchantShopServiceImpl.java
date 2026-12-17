@@ -97,6 +97,6 @@ public class MerchantShopServiceImpl implements MerchantShopService {
             throw new BusinessException(ResultCode.FORBIDDEN, "店铺已被平台禁用，无法营业");
         }
 
-        shopMapper.updateShopStatus(exist.getId(), businessStatus);
+        shopMapper.updateBusinessStatus(exist.getId(), businessStatus);
     }
 }

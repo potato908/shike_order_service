@@ -200,5 +200,12 @@ public class MerchantServiceImpl implements MerchantService {
         if (status == 0) {
             shopMapper.closeShopByMerchantUserId(userId);
         }
+        // 启用账号：同步恢复店铺平台状态
+        if (status == 1) {
+            Shop shop = shopMapper.selectByMerchantUserId(userId);
+            if (shop != null) {
+                shopMapper.updateShopStatus(shop.getId(), 1);
+            }
+        }
     }
 }
