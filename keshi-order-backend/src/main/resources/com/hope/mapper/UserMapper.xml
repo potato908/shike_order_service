@@ -231,4 +231,11 @@
         WHERE r.role_code = 'USER' AND u.is_deleted = 0 AND u.id = #{userId}
         GROUP BY u.id
     </select>
+
+    <select id="selectUserByIdNotDeleted" resultType="com.hope.domain.User">
+        SELECT
+            id, username, password, nickname, avatar, phone, status, last_login_time, create_time, update_time, is_deleted
+        FROM sys_user
+        WHERE id = #{userId} AND is_deleted = 0;
+    </select>
 </mapper>
