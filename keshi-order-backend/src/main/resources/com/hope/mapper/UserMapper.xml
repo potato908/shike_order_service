@@ -70,6 +70,7 @@
         s.delivery_fee,
         s.business_status,
         s.shop_status,
+        s.shop_intro,
         u.last_login_time,
         u.create_time
         FROM sys_user u

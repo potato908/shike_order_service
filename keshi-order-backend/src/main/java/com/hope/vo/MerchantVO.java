@@ -21,4 +21,5 @@ public class MerchantVO {
     Integer shopStatus;
     String lastLoginTime;
     String createTime;
+    String shopIntro;
 }
