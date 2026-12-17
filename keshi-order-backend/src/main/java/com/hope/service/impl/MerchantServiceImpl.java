@@ -175,7 +175,7 @@ public class MerchantServiceImpl implements MerchantService {
         }
 
         // 校验用户是否存在
-        User userById = userMapper.getUserById(userId);
+        User userById = userMapper.selectUserByIdNotDeleted(userId);
         if (userById == null) {
             throw new BusinessException(
                     ResultCode.USER_NOT_EXIST.getCode(),

@@ -119,9 +119,15 @@ public interface UserMapper {
 
     /**
      * 获取普通用户的详细信息
-     *
      * @param userId
      * @return UserAdminVO
      */
     UserAdminVO selectAdminUserDetailById(Long userId);
+
+    /**
+     * 查询未被删除的用户
+     * @param userId
+     * @return
+     */
+    User selectUserByIdNotDeleted(Long userId);
 }
