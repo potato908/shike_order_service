@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance } from 'element-plus'
+import type { FormInstance, UploadRequestOptions } from 'element-plus'
 import { createShopApi, getMyShopApi, updateBusinessStatusApi, updateShopApi } from '@/api/merchant/shop'
+import { uploadImageApi } from '@/api/merchant/upload'
 import type { ShopDTO, ShopVO } from '@/types/merchant'
 
 const loading = ref(false)
@@ -32,6 +33,38 @@ const rules = {
   shopName: [{ required: true, message: '请输入店铺名称', trigger: 'blur' }],
   startDeliveryPrice: [{ required: true, message: '请输入起送价', trigger: 'blur' }],
   deliveryFee: [{ required: true, message: '请输入配送费', trigger: 'blur' }]
+}
+
+// 店铺头像上传
+const uploadingAvatar = ref(false)
+const IMAGE_MAX_SIZE = 5 * 1024 * 1024
+const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp'
+
+function beforeAvatarUpload(file: File) {
+  if (!IMAGE_MIME_TYPES.includes(file.type)) {
+    ElMessage.warning('仅支持 JPG / PNG / GIF / WEBP 格式的图片')
+    return false
+  }
+  if (file.size > IMAGE_MAX_SIZE) {
+    ElMessage.warning('图片不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function uploadShopAvatar(options: UploadRequestOptions) {
+  uploadingAvatar.value = true
+  try {
+    const res = await uploadImageApi(options.file)
+    dialogForm.shopAvatar = res.url
+    options.onSuccess?.(res)
+    ElMessage.success('头像上传成功')
+  } catch (error) {
+    options.onError?.(error as any)
+  } finally {
+    uploadingAvatar.value = false
+  }
 }
 
 const loadShop = async () => {
@@ -120,6 +153,15 @@ onMounted(loadShop)
           </div>
         </template>
         <el-descriptions :column="3" border>
+          <el-descriptions-item label="店铺头像">
+            <el-image
+              v-if="shop.shopAvatar"
+              :src="shop.shopAvatar"
+              fit="cover"
+              style="width: 48px; height: 48px; border-radius: 6px"
+            />
+            <span v-else>未设置</span>
+          </el-descriptions-item>
           <el-descriptions-item label="店铺名称">{{ shop.shopName }}</el-descriptions-item>
           <el-descriptions-item label="起送价">￥{{ shop.startDeliveryPrice }}</el-descriptions-item>
           <el-descriptions-item label="配送费">￥{{ shop.deliveryFee }}</el-descriptions-item>
@@ -155,7 +197,28 @@ onMounted(loadShop)
           <el-input v-model="dialogForm.shopName" maxlength="100" placeholder="例如：秋枫小炒" />
         </el-form-item>
         <el-form-item label="店铺头像">
-          <el-input v-model="dialogForm.shopAvatar" maxlength="255" placeholder="图片 URL，可留空" />
+          <div class="image-upload">
+            <el-image v-if="dialogForm.shopAvatar" :src="dialogForm.shopAvatar" fit="cover" class="image-preview" />
+            <div class="image-upload-actions">
+              <div class="image-upload-buttons">
+                <el-upload
+                  :show-file-list="false"
+                  :accept="IMAGE_ACCEPT"
+                  :disabled="uploadingAvatar"
+                  :before-upload="beforeAvatarUpload"
+                  :http-request="uploadShopAvatar"
+                >
+                  <el-button size="small" :loading="uploadingAvatar">
+                    {{ dialogForm.shopAvatar ? '更换头像' : '上传头像' }}
+                  </el-button>
+                </el-upload>
+                <el-button v-if="dialogForm.shopAvatar" link type="danger" size="small" @click="dialogForm.shopAvatar = ''">
+                  清除头像
+                </el-button>
+              </div>
+              <span class="image-tip">支持 JPG / PNG / GIF / WEBP 格式，大小不超过 5MB</span>
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="起送价" prop="startDeliveryPrice">
           <el-input-number v-model="dialogForm.startDeliveryPrice" :min="0" :precision="2" :step="1" />
@@ -186,5 +249,34 @@ onMounted(loadShop)
 }
 .mr8 {
   margin-right: 8px;
+}
+.image-upload {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.image-preview {
+  width: 88px;
+  height: 88px;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+.image-upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+.image-upload-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.image-tip {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.5;
 }
 </style>
