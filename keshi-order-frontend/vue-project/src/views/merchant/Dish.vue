@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance } from 'element-plus'
+import type { FormInstance, UploadRequestOptions } from 'element-plus'
 import {
   changeDishStatusApi,
   changeDishStockApi,
@@ -11,6 +11,7 @@ import {
   updateDishApi
 } from '@/api/merchant/dish'
 import { listCategoryApi } from '@/api/merchant/category'
+import { uploadImageApi } from '@/api/merchant/upload'
 import type { DishCategoryVO, DishDTO, DishVO } from '@/types/merchant'
 
 const loading = ref(false)
@@ -43,6 +44,38 @@ const form = reactive<DishDTO>({
 const stockVisible = ref(false)
 const stockTarget = ref<DishVO | null>(null)
 const stockValue = ref(0)
+
+// 菜品图片上传
+const uploadingImage = ref(false)
+const IMAGE_MAX_SIZE = 5 * 1024 * 1024
+const IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp'
+
+function beforeImageUpload(file: File) {
+  if (!IMAGE_MIME_TYPES.includes(file.type)) {
+    ElMessage.warning('仅支持 JPG / PNG / GIF / WEBP 格式的图片')
+    return false
+  }
+  if (file.size > IMAGE_MAX_SIZE) {
+    ElMessage.warning('图片不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function uploadDishImage(options: UploadRequestOptions) {
+  uploadingImage.value = true
+  try {
+    const res = await uploadImageApi(options.file)
+    form.dishImg = res.url
+    options.onSuccess?.(res)
+    ElMessage.success('图片上传成功')
+  } catch (error) {
+    options.onError?.(error as any)
+  } finally {
+    uploadingImage.value = false
+  }
+}
 
 const rules = {
   categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
@@ -241,8 +274,29 @@ onMounted(async () => {
         <el-form-item label="菜品名称" prop="dishName">
           <el-input v-model="form.dishName" maxlength="100" />
         </el-form-item>
-        <el-form-item label="图片 URL">
-          <el-input v-model="form.dishImg" maxlength="255" placeholder="可留空" />
+        <el-form-item label="菜品图片">
+          <div class="image-upload">
+            <el-image v-if="form.dishImg" :src="form.dishImg" fit="cover" class="image-preview" />
+            <div class="image-upload-actions">
+              <div class="image-upload-buttons">
+                <el-upload
+                  :show-file-list="false"
+                  :accept="IMAGE_ACCEPT"
+                  :disabled="uploadingImage"
+                  :before-upload="beforeImageUpload"
+                  :http-request="uploadDishImage"
+                >
+                  <el-button size="small" :loading="uploadingImage">
+                    {{ form.dishImg ? '更换图片' : '上传图片' }}
+                  </el-button>
+                </el-upload>
+                <el-button v-if="form.dishImg" link type="danger" size="small" @click="form.dishImg = ''">
+                  清除图片
+                </el-button>
+              </div>
+              <span class="image-tip">支持 JPG / PNG / GIF / WEBP 格式，大小不超过 5MB</span>
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="价格" prop="price">
           <el-input-number v-model="form.price" :min="0.01" :precision="2" :step="1" />
@@ -294,6 +348,35 @@ onMounted(async () => {
 .placeholder {
   color: #bbb;
   font-size: 12px;
+}
+.image-upload {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.image-preview {
+  width: 88px;
+  height: 88px;
+  border-radius: 8px;
+  border: 1px solid #ebeef5;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+.image-upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+.image-upload-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.image-tip {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.5;
 }
 .pager {
   margin-top: 14px;

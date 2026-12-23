@@ -45,14 +45,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public Result<?> handleMaxUploadSize(MaxUploadSizeExceededException e) {
         log.info("上传文件过大：{}", e.getMessage());
-        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "头像图片不能超过 2MB");
+        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "上传的图片过大，请压缩后重试");
     }
 
     // 上传接口缺少文件字段：400
     @ExceptionHandler(MissingServletRequestPartException.class)
     public Result<?> handleMissingPart(MissingServletRequestPartException e) {
         log.info("缺少上传文件：{}", e.getMessage());
-        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "请选择要上传的头像图片");
+        return Result.fail(ResultCode.PARAM_ERROR.getCode(), "请选择要上传的图片文件");
     }
 
     // 未登录、token无效：401
